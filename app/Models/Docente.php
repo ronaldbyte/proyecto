@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\ServicioVacaciones;
 use App\Soporte\Constantes;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -78,6 +79,11 @@ class Docente extends Model
         return $this->hasMany(Solicitud::class, 'docente_id');
     }
 
+    public function esDireccionArea(): bool
+    {
+        return $this->carrera?->esDireccionArea() ?? false;
+    }
+
     public function gozaVacaciones(): bool
     {
         return Constantes::gozaVacaciones($this->tipo_contrato);
@@ -88,7 +94,7 @@ class Docente extends Model
         return Constantes::etiquetaContrato($this->tipo_contrato);
     }
 
-    public function inicioPeriodoContrato(): ?\Carbon\Carbon
+    public function inicioPeriodoContrato(): ?Carbon
     {
         if (! $this->fecha_ingreso) {
             return null;
@@ -97,7 +103,7 @@ class Docente extends Model
         return app(ServicioVacaciones::class)->periodoContrato($this->fecha_ingreso->toDateString())[0];
     }
 
-    public function finPeriodoContrato(): ?\Carbon\Carbon
+    public function finPeriodoContrato(): ?Carbon
     {
         if (! $this->fecha_ingreso) {
             return null;

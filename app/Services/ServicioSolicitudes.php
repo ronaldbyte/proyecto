@@ -67,6 +67,10 @@ class ServicioSolicitudes
             return Constantes::ESTADO_PENDIENTE_AREA;
         }
 
+        if ($usuario->docente?->esDireccionArea()) {
+            return Constantes::ESTADO_PENDIENTE_AREA;
+        }
+
         return Constantes::ESTADO_PENDIENTE;
     }
 

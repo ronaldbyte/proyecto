@@ -129,7 +129,11 @@ class ServicioNotificaciones
 
     public function directoresCarrera(Solicitud $solicitud): Collection
     {
-        $solicitud->loadMissing('docente');
+        $solicitud->loadMissing('docente.carrera');
+
+        if ($solicitud->docente?->esDireccionArea()) {
+            return collect();
+        }
 
         return Usuario::where('activo', true)
             ->where('id', '!=', $solicitud->docente->usuario_id)

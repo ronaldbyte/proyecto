@@ -33,4 +33,9 @@ class Carrera extends Model
     {
         return $this->hasMany(Docente::class, 'carrera_id');
     }
+
+    public function esDireccionArea(): bool
+    {
+        return $this->codigo === 'DAT' || mb_strtolower(trim($this->nombre)) === 'dirección de área';
+    }
 }

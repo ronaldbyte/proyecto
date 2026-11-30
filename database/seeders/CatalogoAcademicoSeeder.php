@@ -35,6 +35,7 @@ class CatalogoAcademicoSeeder extends Seeder
                     ['codigo' => 'CIV', 'nombre' => 'Civil'],
                     ['codigo' => 'REL', 'nombre' => 'Recursos Evaporíticos de Litio'],
                     ['codigo' => 'BIO', 'nombre' => 'Biomédica'],
+                    ['codigo' => 'DAT', 'nombre' => 'Dirección de Área'],
                 ],
             ],
             'SOC' => [

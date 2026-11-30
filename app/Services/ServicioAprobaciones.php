@@ -29,6 +29,10 @@ class ServicioAprobaciones
         }
 
         if ($usuario->esDirectorCarrera()) {
+            if ($solicitud->docente?->esDireccionArea()) {
+                return false;
+            }
+
             return $solicitud->estaPendiente()
                 && $solicitud->docente->carrera_id === $usuario->docente->carrera_id;
         }
