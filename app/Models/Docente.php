@@ -27,6 +27,7 @@ class Docente extends Model
         'antiguedad_anios',
         'dias_asignados',
         'dias_utilizados',
+        'configuracion_boleta',
     ];
 
     protected function casts(): array
@@ -36,6 +37,7 @@ class Docente extends Model
             'antiguedad_anios' => 'integer',
             'dias_asignados' => 'integer',
             'dias_utilizados' => 'float',
+            'configuracion_boleta' => 'array',
         ];
     }
 

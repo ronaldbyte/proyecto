@@ -206,6 +206,40 @@ class DocenteGestionController extends Controller
         return back()->with('exito', "El docente fue {$estado} correctamente.");
     }
 
+    public function guardarConfiguracionBoleta(Request $request, Docente $docente)
+    {
+        $this->asegurarNoEsJefatura($docente);
+
+        $validated = $request->validate([
+            'gestion' => ['nullable', 'string', 'max:50'],
+            'fecha_inicio' => ['nullable', 'string', 'max:20'],
+            'acumulados' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'licencias_pasadas' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'descanso' => ['nullable', 'numeric', 'min:0', 'max:60'],
+            'receso' => ['nullable', 'numeric', 'min:0', 'max:60'],
+        ]);
+
+        $configActual = [
+            'gestion' => $validated['gestion'] ?? '',
+            'fecha_inicio' => $validated['fecha_inicio'] ?? '',
+            'acumulados' => (float) ($validated['acumulados'] ?? 0),
+            'licencias_pasadas' => (float) ($validated['licencias_pasadas'] ?? 0),
+            'descanso' => (float) ($validated['descanso'] ?? 5),
+            'receso' => (float) ($validated['receso'] ?? 3),
+            'actualizado_en' => now()->toDateTimeString(),
+        ];
+
+        $docente->update([
+            'configuracion_boleta' => $configActual,
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'mensaje' => 'Valores de boleta guardados correctamente.',
+            'configuracion' => $configActual,
+        ]);
+    }
+
     public function ver(Docente $docente)
     {
         $this->asegurarNoEsJefatura($docente);

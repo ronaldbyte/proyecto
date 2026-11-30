@@ -424,4 +424,60 @@ class VerificacionCalculosYNotificacionesTest extends TestCase
         $this->assertSame('28 días y medio', $docente->textoDias(28.5));
         $this->assertSame('30 días', $docente->textoDias(30));
     }
+
+    public function test_jefatura_puede_guardar_y_persistir_configuracion_boleta_de_docente(): void
+    {
+        $jefatura = Usuario::where('codigo', 'JEF001')->firstOrFail();
+        $docente = Usuario::where('codigo', 'DOC001')->firstOrFail()->docente;
+
+        $datosConfig = [
+            'gestion' => '2025-2026',
+            'fecha_inicio' => '2027-01-01',
+            'acumulados' => 3.5,
+            'licencias_pasadas' => 15,
+            'descanso' => 5,
+            'receso' => 3,
+        ];
+
+        $respuesta = $this->actingAs($jefatura)
+            ->postJson("/jefatura/docentes/{$docente->id}/boleta-config", $datosConfig);
+
+        $respuesta->assertOk();
+        $respuesta->assertJson([
+            'ok' => true,
+            'configuracion' => [
+                'gestion' => '2025-2026',
+                'fecha_inicio' => '2027-01-01',
+                'acumulados' => 3.5,
+                'licencias_pasadas' => 15,
+                'descanso' => 5,
+                'receso' => 3,
+            ],
+        ]);
+
+        $docente->refresh();
+        $this->assertNotNull($docente->configuracion_boleta);
+        $this->assertSame('2025-2026', $docente->configuracion_boleta['gestion']);
+        $this->assertSame(3.5, (float) $docente->configuracion_boleta['acumulados']);
+        $this->assertSame(15.0, (float) $docente->configuracion_boleta['licencias_pasadas']);
+
+        // Al abrir la ficha del docente, los valores guardados deben estar predefinidos
+        $respuestaFicha = $this->actingAs($jefatura)->get("/jefatura/docentes/{$docente->id}");
+        $respuestaFicha->assertOk();
+        $respuestaFicha->assertSee('value="3.5"', false);
+        $respuestaFicha->assertSee('value="15"', false);
+        $respuestaFicha->assertSee('Restaurar valores anteriores');
+    }
+
+    public function test_no_jefatura_no_puede_guardar_configuracion_boleta(): void
+    {
+        $docenteUsuario = Usuario::where('codigo', 'DOC001')->firstOrFail();
+        $docente = $docenteUsuario->docente;
+
+        $this->actingAs($docenteUsuario)
+            ->postJson("/jefatura/docentes/{$docente->id}/boleta-config", [
+                'acumulados' => 5,
+            ])
+            ->assertForbidden();
+    }
 }

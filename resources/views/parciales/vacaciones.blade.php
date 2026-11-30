@@ -1,6 +1,17 @@
 @php
     $docente = $docente ?? null;
     $diasPendientesDocente = $docente ? (float) $docente->dias_pendientes : 0.0;
+    $cfg = $docente?->configuracion_boleta ?? [];
+    $gestionDefecto = ((int) date('Y') - 1).'-'.date('Y');
+    $fechaInicioDefecto = ((int) date('Y') + 1).'-01-01';
+
+    $gestionActual = !empty($cfg['gestion']) ? $cfg['gestion'] : $gestionDefecto;
+    $fechaInicioActual = !empty($cfg['fecha_inicio']) ? $cfg['fecha_inicio'] : $fechaInicioDefecto;
+    $acumuladosActual = isset($cfg['acumulados']) ? (float) $cfg['acumulados'] : 0.0;
+    $licenciasPasadasActual = isset($cfg['licencias_pasadas']) ? (float) $cfg['licencias_pasadas'] : 0.0;
+    $descansoActual = isset($cfg['descanso']) ? (float) $cfg['descanso'] : 5.0;
+    $recesoActual = isset($cfg['receso']) ? (float) $cfg['receso'] : 3.0;
+    $tieneConfigGuardada = !empty($cfg);
 @endphp
 @if($docente)
     @if(! $docente->gozaVacaciones())
@@ -38,33 +49,33 @@
     <div class="rejilla rejilla-3" style="gap: 12px; margin-bottom: 12px;">
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Gestión</span>
-            <input type="text" id="inp-gestion" value="{{ (int) date('Y') - 1 }}-{{ date('Y') }}" onfocus="this.select()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;" oninput="calcularVacaciones()" onchange="calcularVacaciones()">
+            <input type="text" id="inp-gestion" value="{{ $gestionActual }}" onfocus="this.select()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;" oninput="alCambiarEntrada()" onchange="alCambiarEntrada(true)">
         </div>
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">A partir de</span>
-            <input type="date" id="inp-fecha-inicio" value="{{ (int) date('Y') + 1 }}-01-01" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;" oninput="calcularVacaciones()" onchange="calcularVacaciones()">
+            <input type="date" id="inp-fecha-inicio" value="{{ $fechaInicioActual }}" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;" oninput="alCambiarEntrada()" onchange="alCambiarEntrada(true)">
         </div>
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Días Acumulados (G/P)</span>
-            <input type="number" step="0.5" id="inp-acumulados" min="0" max="100" value="0" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); calcularVacaciones()" onchange="calcularVacaciones()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
+            <input type="number" step="0.5" id="inp-acumulados" min="0" max="100" value="{{ $acumuladosActual }}" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); alCambiarEntrada()" onchange="alCambiarEntrada(true)" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
         </div>
     </div>
     <div class="rejilla rejilla-3" style="gap: 12px; margin-bottom: 12px;">
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Licencias pasadas</span>
-            <input type="number" step="0.5" id="inp-licencias-pasadas" min="0" max="100" value="0" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); calcularVacaciones()" onchange="calcularVacaciones()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
+            <input type="number" step="0.5" id="inp-licencias-pasadas" min="0" max="100" value="{{ $licenciasPasadasActual }}" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); alCambiarEntrada()" onchange="alCambiarEntrada(true)" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
         </div>
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Descanso Pedagógico</span>
-            <input type="number" step="0.5" id="inp-descanso" min="0" max="60" value="5" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); calcularVacaciones()" onchange="calcularVacaciones()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
+            <input type="number" step="0.5" id="inp-descanso" min="0" max="60" value="{{ $descansoActual }}" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); alCambiarEntrada()" onchange="alCambiarEntrada(true)" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
         </div>
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Receso Fin de Año</span>
-            <input type="number" step="0.5" id="inp-receso" min="0" max="60" value="3" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); calcularVacaciones()" onchange="calcularVacaciones()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
+            <input type="number" step="0.5" id="inp-receso" min="0" max="60" value="{{ $recesoActual }}" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); alCambiarEntrada()" onchange="alCambiarEntrada(true)" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
         </div>
     </div>
     <div style="margin-top: 16px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; align-items:center;">
-        <button class="boton boton-secundario" type="button" id="btn-restaurar-boleta" onclick="recuperarConfiguracionBoleta(true)" style="display:inline-flex; align-items:center; gap:6px;" title="Recupera las modificaciones anteriores guardadas para este docente">
+        <button class="boton boton-secundario" type="button" id="btn-restaurar-boleta" onclick="recuperarConfiguracionBoleta(true)" style="display:inline-flex; align-items:center; gap:6px; {{ $tieneConfigGuardada ? 'border-color:var(--azul-marino); font-weight:600;' : '' }}" title="Recupera la última modificación guardada para este docente">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             Restaurar valores anteriores
         </button>
@@ -380,56 +391,117 @@
     }
 
     const storageKeyBoleta = 'boleta_config_docente_{{ $docente->id }}';
+    let ultimaConfiguracionGuardada = @json($cfg);
+    const esJefatura = {{ Auth::user()?->esJefatura() ? 'true' : 'false' }};
+    const urlGuardarBoleta = '{{ route("jefatura.docentes.boleta_config", $docente) }}';
+    const csrfToken = '{{ csrf_token() }}';
+    let temporizadorGuardado = null;
 
-    function guardarConfiguracionBoleta() {
+    function guardarConfiguracionBoletaServidor(mostrarNotificacion = false) {
+        if (!esJefatura) return;
+
+        let config = {
+            gestion: document.getElementById('inp-gestion') ? document.getElementById('inp-gestion').value.trim() : '{{ $gestionActual }}',
+            fecha_inicio: document.getElementById('inp-fecha-inicio') ? document.getElementById('inp-fecha-inicio').value : '{{ $fechaInicioActual }}',
+            acumulados: document.getElementById('inp-acumulados') ? (parseFloat(document.getElementById('inp-acumulados').value) || 0) : 0,
+            licencias_pasadas: document.getElementById('inp-licencias-pasadas') ? (parseFloat(document.getElementById('inp-licencias-pasadas').value) || 0) : 0,
+            descanso: document.getElementById('inp-descanso') ? (parseFloat(document.getElementById('inp-descanso').value) || 0) : 5,
+            receso: document.getElementById('inp-receso') ? (parseFloat(document.getElementById('inp-receso').value) || 0) : 3
+        };
+
         try {
-            let config = {
-                gestion: document.getElementById('inp-gestion') ? document.getElementById('inp-gestion').value : '',
-                fechaInicio: document.getElementById('inp-fecha-inicio') ? document.getElementById('inp-fecha-inicio').value : '',
-                acumulados: document.getElementById('inp-acumulados') ? document.getElementById('inp-acumulados').value : '0',
-                licenciasPasadas: document.getElementById('inp-licencias-pasadas') ? document.getElementById('inp-licencias-pasadas').value : '0',
-                descanso: document.getElementById('inp-descanso') ? document.getElementById('inp-descanso').value : '5',
-                receso: document.getElementById('inp-receso') ? document.getElementById('inp-receso').value : '3'
-            };
             localStorage.setItem(storageKeyBoleta, JSON.stringify(config));
-        } catch (e) {
-            console.error('Error guardando configuración:', e);
+        } catch (e) {}
+
+        fetch(urlGuardarBoleta, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify(config)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data && data.ok) {
+                ultimaConfiguracionGuardada = config;
+                let btnRestaurar = document.getElementById('btn-restaurar-boleta');
+                if (btnRestaurar) {
+                    btnRestaurar.style.borderColor = 'var(--azul-marino)';
+                    btnRestaurar.style.fontWeight = '600';
+                }
+                let aviso = document.getElementById('alerta-guardado-boleta');
+                if (aviso) {
+                    aviso.textContent = mostrarNotificacion ? 'Valores guardados permanentemente' : 'Guardado en sistema';
+                    aviso.style.color = '#16a34a';
+                    aviso.style.display = 'inline-block';
+                    setTimeout(function() { aviso.style.display = 'none'; }, 3000);
+                }
+            }
+        })
+        .catch(err => {
+            console.error('Error al guardar configuración en servidor:', err);
+        });
+    }
+
+    function alCambiarEntrada(inmediato = false) {
+        calcularVacaciones(false);
+        if (!esJefatura) return;
+
+        if (temporizadorGuardado) {
+            clearTimeout(temporizadorGuardado);
+        }
+
+        if (inmediato) {
+            guardarConfiguracionBoletaServidor(false);
+        } else {
+            temporizadorGuardado = setTimeout(function() {
+                guardarConfiguracionBoletaServidor(false);
+            }, 1000);
         }
     }
 
     function recuperarConfiguracionBoleta(notificar = true) {
         try {
-            let guardado = localStorage.getItem(storageKeyBoleta);
-            if (!guardado) {
+            let config = (ultimaConfiguracionGuardada && Object.keys(ultimaConfiguracionGuardada).length > 0)
+                ? ultimaConfiguracionGuardada
+                : null;
+
+            if (!config) {
+                let guardadoLocal = localStorage.getItem(storageKeyBoleta);
+                if (guardadoLocal) {
+                    config = JSON.parse(guardadoLocal);
+                }
+            }
+
+            if (!config || Object.keys(config).length === 0) {
                 if (notificar) {
-                    alert('No hay modificaciones o configuraciones anteriores guardadas para este docente.');
+                    alert('No hay modificaciones anteriores guardadas para este docente en el sistema.');
                 }
                 return false;
             }
-            let config = JSON.parse(guardado);
-            if (config.gestion !== undefined && document.getElementById('inp-gestion')) {
-                document.getElementById('inp-gestion').value = config.gestion;
-            }
-            if (config.fechaInicio !== undefined && document.getElementById('inp-fecha-inicio')) {
-                document.getElementById('inp-fecha-inicio').value = config.fechaInicio;
-            }
-            if (config.acumulados !== undefined && document.getElementById('inp-acumulados')) {
-                document.getElementById('inp-acumulados').value = config.acumulados;
-            }
-            if (config.licenciasPasadas !== undefined && document.getElementById('inp-licencias-pasadas')) {
-                document.getElementById('inp-licencias-pasadas').value = config.licenciasPasadas;
-            }
-            if (config.descanso !== undefined && document.getElementById('inp-descanso')) {
-                document.getElementById('inp-descanso').value = config.descanso;
-            }
-            if (config.receso !== undefined && document.getElementById('inp-receso')) {
-                document.getElementById('inp-receso').value = config.receso;
-            }
+
+            let gestion = config.gestion !== undefined ? config.gestion : '{{ $gestionDefecto }}';
+            let fechaInicio = (config.fecha_inicio || config.fechaInicio) !== undefined ? (config.fecha_inicio || config.fechaInicio) : '{{ $fechaInicioDefecto }}';
+            let acumulados = config.acumulados !== undefined ? config.acumulados : 0;
+            let licenciasPasadas = (config.licencias_pasadas !== undefined ? config.licencias_pasadas : config.licenciasPasadas) || 0;
+            let descanso = config.descanso !== undefined ? config.descanso : 5;
+            let receso = config.receso !== undefined ? config.receso : 3;
+
+            if (document.getElementById('inp-gestion')) document.getElementById('inp-gestion').value = gestion;
+            if (document.getElementById('inp-fecha-inicio')) document.getElementById('inp-fecha-inicio').value = fechaInicio;
+            if (document.getElementById('inp-acumulados')) document.getElementById('inp-acumulados').value = acumulados;
+            if (document.getElementById('inp-licencias-pasadas')) document.getElementById('inp-licencias-pasadas').value = licenciasPasadas;
+            if (document.getElementById('inp-descanso')) document.getElementById('inp-descanso').value = descanso;
+            if (document.getElementById('inp-receso')) document.getElementById('inp-receso').value = receso;
+
             calcularVacaciones(false);
+
             if (notificar) {
                 let aviso = document.getElementById('alerta-guardado-boleta');
                 if (aviso) {
-                    aviso.textContent = 'Valores anteriores recuperados correctamente';
+                    aviso.textContent = 'Última modificación del docente restaurada correctamente';
                     aviso.style.color = '#16a34a';
                     aviso.style.display = 'inline-block';
                     setTimeout(function() { aviso.style.display = 'none'; }, 3500);
@@ -542,19 +614,19 @@
         document.querySelectorAll('.' + clase).forEach(el => el.textContent = valor);
     }
 
-    function calcularVacaciones(autoGuardar = true) {
-        let gestion = document.getElementById('inp-gestion') ? document.getElementById('inp-gestion').value : '';
-        let acumulados = document.getElementById('inp-acumulados') ? (parseFloat(document.getElementById('inp-acumulados').value) || 0) : 0;
-        let licenciasPasadas = document.getElementById('inp-licencias-pasadas') ? (parseFloat(document.getElementById('inp-licencias-pasadas').value) || 0) : 0;
+    function calcularVacaciones(autoGuardar = false) {
+        let gestion = document.getElementById('inp-gestion') ? document.getElementById('inp-gestion').value : '{{ $gestionActual }}';
+        let acumulados = document.getElementById('inp-acumulados') ? (parseFloat(document.getElementById('inp-acumulados').value) || 0) : {{ $acumuladosActual }};
+        let licenciasPasadas = document.getElementById('inp-licencias-pasadas') ? (parseFloat(document.getElementById('inp-licencias-pasadas').value) || 0) : {{ $licenciasPasadasActual }};
         if (licenciasPasadas < 0) licenciasPasadas = 0;
         if (licenciasPasadas > 100) licenciasPasadas = 100;
 
         let utilizados = diasUtilizadosOriginal;
-        let descanso = document.getElementById('inp-descanso') ? (parseFloat(document.getElementById('inp-descanso').value) || 0) : 0;
+        let descanso = document.getElementById('inp-descanso') ? (parseFloat(document.getElementById('inp-descanso').value) || 0) : {{ $descansoActual }};
         if (descanso < 0) descanso = 0;
-        let receso = document.getElementById('inp-receso') ? (parseFloat(document.getElementById('inp-receso').value) || 0) : 0;
+        let receso = document.getElementById('inp-receso') ? (parseFloat(document.getElementById('inp-receso').value) || 0) : {{ $recesoActual }};
         if (receso < 0) receso = 0;
-        let fechaInicioStr = document.getElementById('inp-fecha-inicio') ? document.getElementById('inp-fecha-inicio').value : '';
+        let fechaInicioStr = document.getElementById('inp-fecha-inicio') ? document.getElementById('inp-fecha-inicio').value : '{{ $fechaInicioActual }}';
         
         // Convertir y actualizar fecha de inicio (A partir de) de inmediato en todas las copias
         let fechaInicioObj = null;
@@ -650,32 +722,11 @@
         actualizarClases('boleta-total', totalAusenta);
         actualizarClases('boleta-total-texto', formatearDiasTexto(totalAusenta));
 
-        if (autoGuardar) {
-            guardarConfiguracionBoleta();
-        }
     }
 
-    // Inicializar cálculo al cargar y verificar si hay datos guardados
+    // Inicializar cálculo al cargar la página
     document.addEventListener('DOMContentLoaded', function() {
         calcularVacaciones(false);
-        try {
-            ['inp-gestion', 'inp-fecha-inicio', 'inp-acumulados', 'inp-licencias-pasadas', 'inp-descanso', 'inp-receso'].forEach(function(id) {
-                var el = document.getElementById(id);
-                if (el) {
-                    el.addEventListener('input', function() { calcularVacaciones(true); });
-                    el.addEventListener('change', function() { calcularVacaciones(true); });
-                    el.addEventListener('blur', function() { calcularVacaciones(true); });
-                }
-            });
-
-            if (localStorage.getItem(storageKeyBoleta)) {
-                let btnRestaurar = document.getElementById('btn-restaurar-boleta');
-                if (btnRestaurar) {
-                    btnRestaurar.style.borderColor = 'var(--azul-marino)';
-                    btnRestaurar.setAttribute('title', 'Hay modificaciones anteriores guardadas para este docente. Haga clic para cargarlas.');
-                }
-            }
-        } catch(e) {}
     });
 
     function actualizarFechaImpresion() {
@@ -690,8 +741,8 @@
     }
 
     function imprimirBoleta() {
-        calcularVacaciones(true);
-        guardarConfiguracionBoleta();
+        calcularVacaciones(false);
+        guardarConfiguracionBoletaServidor(false);
         var tituloOriginal = document.title;
         document.title = ' ';
         actualizarFechaImpresion();
@@ -703,7 +754,7 @@
 
     var tituloPrevioImpresion = document.title;
     window.addEventListener('beforeprint', function () {
-        calcularVacaciones(true);
+        calcularVacaciones(false);
         tituloPrevioImpresion = document.title;
         document.title = ' ';
         actualizarFechaImpresion();
@@ -781,8 +832,8 @@
     }
 
     function descargarImagenBoleta() {
-        calcularVacaciones(true);
-        guardarConfiguracionBoleta();
+        calcularVacaciones(false);
+        guardarConfiguracionBoletaServidor(false);
         if (typeof html2canvas === 'undefined') {
             alert('Cargando componente de descarga, intente de nuevo en un segundo.');
             return;
