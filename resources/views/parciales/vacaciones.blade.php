@@ -6,7 +6,7 @@
     @if(! $docente->gozaVacaciones())
         <div class="alerta">No goza de vacaciones.</div>
     @else
-<div class="rejilla rejilla-4" style="gap: 12px; margin-bottom: 16px;">
+<div class="rejilla" style="grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px;">
     <div class="tarjeta metrica" style="margin: 0 !important;">
         <span>Días asignados</span>
         <strong>{{ $docente->dias_asignados }}</strong>
@@ -16,12 +16,16 @@
         <strong id="lbl-dias-licencias">{{ $docente->dias_utilizados }}</strong>
     </div>
     <div class="tarjeta metrica" style="margin: 0 !important;">
-        <span>Días disponibles</span>
+        <span>Total vacación</span>
         <strong id="lbl-dias-disponibles">{{ $docente->dias_disponibles }}</strong>
     </div>
     <div class="tarjeta metrica" id="caja-excedidos" style="margin: 0 !important;">
         <span>Días excedidos</span>
         <strong id="lbl-dias-excedidos">{{ $docente->dias_excedidos }}</strong>
+    </div>
+    <div class="tarjeta metrica" id="caja-pendientes" style="margin: 0 !important;">
+        <span>Días pendientes</span>
+        <strong id="lbl-dias-pendientes">0</strong>
     </div>
 </div>
 
@@ -41,18 +45,14 @@
             <input type="date" id="inp-fecha-inicio" value="{{ (int) date('Y') + 1 }}-01-01" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;" oninput="calcularVacaciones()" onchange="calcularVacaciones()">
         </div>
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
-            <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Días Acumulados</span>
+            <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Días Acumulados (G/P)</span>
             <input type="number" step="0.5" id="inp-acumulados" min="0" max="100" value="0" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); calcularVacaciones()" onchange="calcularVacaciones()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
         </div>
     </div>
-    <div class="rejilla rejilla-4" style="gap: 12px; margin-bottom: 12px;">
+    <div class="rejilla rejilla-3" style="gap: 12px; margin-bottom: 12px;">
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Licencias pasadas</span>
             <input type="number" step="0.5" id="inp-licencias-pasadas" min="0" max="100" value="0" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); calcularVacaciones()" onchange="calcularVacaciones()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;">
-        </div>
-        <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
-            <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Días pendientes</span>
-            <input type="number" step="0.5" id="inp-pendientes" min="0" max="100" value="{{ $diasPendientesDocente }}" placeholder="0" onfocus="this.select()" oninput="limpiarCero(this); calcularVacaciones()" onchange="calcularVacaciones()" style="padding:2px 8px; border:1px solid var(--borde); border-radius:6px; font-size:13px; text-align:center; font-weight:bold; color:var(--azul-marino); height:30px; min-height:30px; max-height:30px; box-sizing:border-box; width:100%;" title="Días pendientes en trámite o fuera del cálculo automático">
         </div>
         <div class="tarjeta" style="margin: 0 !important; display:flex; flex-direction:column; justify-content:space-between; padding:8px 12px; height:64px; max-height:64px; box-sizing:border-box;">
             <span style="font-size:12px; color:var(--gris); font-weight:500; height:16px; line-height:16px; margin:0;">Descanso Pedagógico</span>
@@ -174,7 +174,7 @@
                             <td style="border: 1px solid #000; padding: 2px 4px; text-align: right; font-weight: bold; width: 48px;"><span class="boleta-dias-asignados">{{ $docente->dias_asignados }}</span> d</td>
                         </tr>
                         <tr>
-                            <td style="border: 1px solid #000; padding: 2px 4px;">Días acumulados anteriores:</td>
+                            <td style="border: 1px solid #000; padding: 2px 4px;">Días acumulados anteriores (G/P):</td>
                             <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-acumulados">0</span> d</td>
                         </tr>
                         <tr>
@@ -388,7 +388,6 @@
                 fechaInicio: document.getElementById('inp-fecha-inicio') ? document.getElementById('inp-fecha-inicio').value : '',
                 acumulados: document.getElementById('inp-acumulados') ? document.getElementById('inp-acumulados').value : '0',
                 licenciasPasadas: document.getElementById('inp-licencias-pasadas') ? document.getElementById('inp-licencias-pasadas').value : '0',
-                pendientes: document.getElementById('inp-pendientes') ? document.getElementById('inp-pendientes').value : '0',
                 descanso: document.getElementById('inp-descanso') ? document.getElementById('inp-descanso').value : '5',
                 receso: document.getElementById('inp-receso') ? document.getElementById('inp-receso').value : '3'
             };
@@ -419,9 +418,6 @@
             }
             if (config.licenciasPasadas !== undefined && document.getElementById('inp-licencias-pasadas')) {
                 document.getElementById('inp-licencias-pasadas').value = config.licenciasPasadas;
-            }
-            if (config.pendientes !== undefined && document.getElementById('inp-pendientes')) {
-                document.getElementById('inp-pendientes').value = config.pendientes;
             }
             if (config.descanso !== undefined && document.getElementById('inp-descanso')) {
                 document.getElementById('inp-descanso').value = config.descanso;
@@ -553,9 +549,6 @@
         if (licenciasPasadas < 0) licenciasPasadas = 0;
         if (licenciasPasadas > 100) licenciasPasadas = 100;
 
-        let pendientes = document.getElementById('inp-pendientes') ? (parseFloat(document.getElementById('inp-pendientes').value) || 0) : 0;
-        if (pendientes < 0) pendientes = 0;
-
         let utilizados = diasUtilizadosOriginal;
         let descanso = document.getElementById('inp-descanso') ? (parseFloat(document.getElementById('inp-descanso').value) || 0) : 0;
         if (descanso < 0) descanso = 0;
@@ -563,15 +556,6 @@
         if (receso < 0) receso = 0;
         let fechaInicioStr = document.getElementById('inp-fecha-inicio') ? document.getElementById('inp-fecha-inicio').value : '';
         
-        // Actualizar UI general de datos impresos en todas las copias
-        actualizarClases('boleta-gestion', gestion);
-        actualizarClases('boleta-acumulados', acumulados);
-        actualizarClases('boleta-utilizados', utilizados);
-        actualizarClases('boleta-licencias-pasadas', licenciasPasadas);
-        actualizarClases('boleta-pendientes', pendientes);
-        actualizarClases('boleta-descanso', descanso);
-        actualizarClases('boleta-receso', receso);
-
         // Convertir y actualizar fecha de inicio (A partir de) de inmediato en todas las copias
         let fechaInicioObj = null;
         if (fechaInicioStr) {
@@ -588,16 +572,39 @@
         actualizarClases('boleta-fecha-inicio', formatearFecha(fechaInicioObj));
         
         let totalLicencias = Math.round((utilizados + licenciasPasadas) * 10) / 10;
-        let balance = Math.round(((diasAsignadosOriginal + acumulados) - totalLicencias - descanso - receso) * 10) / 10;
+        let balanceBruto = Math.round(((diasAsignadosOriginal + acumulados) - totalLicencias - descanso - receso) * 10) / 10;
         
+        let diasPendientes = 0;
+        let balance = balanceBruto;
+
+        // Regla: En Total vacación (días disponibles) no debe sobrepasar a 37 días.
+        // Si sobrepasa 37, el excedente se resta de días disponibles y va a días pendientes.
+        if (balanceBruto > 37) {
+            diasPendientes = Math.round((balanceBruto - 37) * 10) / 10;
+            balance = 37;
+        }
+
+        // Actualizar UI general de datos impresos en todas las copias
+        actualizarClases('boleta-gestion', gestion);
+        actualizarClases('boleta-acumulados', acumulados);
+        actualizarClases('boleta-utilizados', utilizados);
+        actualizarClases('boleta-licencias-pasadas', licenciasPasadas);
+        actualizarClases('boleta-pendientes', diasPendientes);
+        actualizarClases('boleta-descanso', descanso);
+        actualizarClases('boleta-receso', receso);
+
         let elemLicencias = document.getElementById('lbl-dias-licencias');
         if (elemLicencias) {
             elemLicencias.textContent = totalLicencias;
         }
+        let elemPendientes = document.getElementById('lbl-dias-pendientes');
+        if (elemPendientes) {
+            elemPendientes.textContent = diasPendientes;
+        }
         let totalAusenta = 0;
         
         if (balance > 0) {
-            actualizarClases('boleta-etiqueta-saldo', 'SALDO DISPONIBLE (Sobrantes a la fecha):');
+            actualizarClases('boleta-etiqueta-saldo', 'TOTAL VACACIÓN (Sobrantes a la fecha):');
             actualizarClases('boleta-sobrantes', balance);
             
             document.getElementById('lbl-dias-disponibles').textContent = balance;
@@ -652,7 +659,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         calcularVacaciones(false);
         try {
-            ['inp-gestion', 'inp-fecha-inicio', 'inp-acumulados', 'inp-licencias-pasadas', 'inp-pendientes', 'inp-descanso', 'inp-receso'].forEach(function(id) {
+            ['inp-gestion', 'inp-fecha-inicio', 'inp-acumulados', 'inp-licencias-pasadas', 'inp-descanso', 'inp-receso'].forEach(function(id) {
                 var el = document.getElementById(id);
                 if (el) {
                     el.addEventListener('input', function() { calcularVacaciones(true); });
