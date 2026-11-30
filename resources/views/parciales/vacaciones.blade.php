@@ -194,7 +194,7 @@
                             <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-descanso">5</span> / <span class="boleta-receso">3</span></td>
                         </tr>
                         <tr style="background-color: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: bold;">
-                            <td style="border: 1px solid #000; padding: 2.5px 4px;">TOTAL DÍAS DE AUSENCIA:</td>
+                            <td style="border: 1px solid #000; padding: 2.5px 4px;">TOTAL DÍAS A GOZAR:</td>
                             <td style="border: 1px solid #000; padding: 2.5px 4px; text-align: right; font-size: 10px;"><span class="boleta-total">0</span> d</td>
                         </tr>
                     </tbody>
