@@ -7,7 +7,9 @@ use App\Models\Notificacion;
 use App\Models\Solicitud;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
 class RespaldoController extends Controller
@@ -63,6 +65,14 @@ class RespaldoController extends Controller
         ]);
 
         $archivo = $request->file('archivo_respaldo');
+        $rutaTemporal = $archivo->getRealPath();
+
+        // Verificar cabecera mágica SQLite ("SQLite format 3\0") antes de sobrescribir
+        $cabecera = @file_get_contents($rutaTemporal, false, null, 0, 16);
+        if ($cabecera !== "SQLite format 3\0") {
+            return back()->with('error', 'El archivo seleccionado no es una copia de seguridad SQLite válida.');
+        }
+
         $rutaDestino = (string) config('database.connections.sqlite.database');
 
         // Crear copia de seguridad preventiva antes de sobreescribir
@@ -71,10 +81,13 @@ class RespaldoController extends Controller
         }
 
         try {
-            File::copy($archivo->getRealPath(), $rutaDestino);
-            chmod($rutaDestino, 0777);
+            DB::purge('sqlite');
+            File::copy($rutaTemporal, $rutaDestino);
+            @chmod($rutaDestino, 0777);
+            DB::reconnect('sqlite');
+            Artisan::call('migrate', ['--force' => true]);
 
-            return back()->with('exito', 'Base de datos restaurada correctamente desde el respaldo.');
+            return back()->with('exito', 'Base de datos restaurada y actualizada correctamente desde el respaldo.');
         } catch (\Throwable $e) {
             return back()->with('error', 'Error al restaurar el respaldo: '.$e->getMessage());
         }

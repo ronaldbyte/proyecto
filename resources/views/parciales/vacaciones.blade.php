@@ -17,7 +17,7 @@
     @if(! $docente->gozaVacaciones())
         <div class="alerta">No goza de vacaciones.</div>
     @else
-<div class="rejilla" style="grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px;">
+<div class="rejilla rejilla-5" style="gap: 12px; margin-bottom: 16px;">
     <div class="tarjeta metrica" style="margin: 0 !important;">
         <span>Días asignados</span>
         <strong>{{ $docente->dias_asignados }}</strong>
@@ -391,16 +391,16 @@
     }
 
     const storageKeyBoleta = 'boleta_config_docente_{{ $docente->id }}';
+    const configAlAbrir = @json($cfg);
     let ultimaConfiguracionGuardada = @json($cfg);
+    let configuracionPrevia = @json($cfg['anterior'] ?? null);
     const esJefatura = {{ Auth::user()?->esJefatura() ? 'true' : 'false' }};
     const urlGuardarBoleta = '{{ route("jefatura.docentes.boleta_config", $docente) }}';
     const csrfToken = '{{ csrf_token() }}';
     let temporizadorGuardado = null;
 
-    function guardarConfiguracionBoletaServidor(mostrarNotificacion = false) {
-        if (!esJefatura) return;
-
-        let config = {
+    function leerConfigActualInputs() {
+        return {
             gestion: document.getElementById('inp-gestion') ? document.getElementById('inp-gestion').value.trim() : '{{ $gestionActual }}',
             fecha_inicio: document.getElementById('inp-fecha-inicio') ? document.getElementById('inp-fecha-inicio').value : '{{ $fechaInicioActual }}',
             acumulados: document.getElementById('inp-acumulados') ? (parseFloat(document.getElementById('inp-acumulados').value) || 0) : 0,
@@ -408,6 +408,22 @@
             descanso: document.getElementById('inp-descanso') ? (parseFloat(document.getElementById('inp-descanso').value) || 0) : 5,
             receso: document.getElementById('inp-receso') ? (parseFloat(document.getElementById('inp-receso').value) || 0) : 3
         };
+    }
+
+    function sonConfigsIguales(a, b) {
+        if (!a || !b) return false;
+        return String(a.gestion ?? '') === String(b.gestion ?? '')
+            && String(a.fecha_inicio ?? a.fechaInicio ?? '') === String(b.fecha_inicio ?? b.fechaInicio ?? '')
+            && (parseFloat(a.acumulados ?? 0) || 0) === (parseFloat(b.acumulados ?? 0) || 0)
+            && (parseFloat(a.licencias_pasadas ?? a.licenciasPasadas ?? 0) || 0) === (parseFloat(b.licencias_pasadas ?? b.licenciasPasadas ?? 0) || 0)
+            && (parseFloat(a.descanso ?? 5) || 0) === (parseFloat(b.descanso ?? 5) || 0)
+            && (parseFloat(a.receso ?? 3) || 0) === (parseFloat(b.receso ?? 3) || 0);
+    }
+
+    function guardarConfiguracionBoletaServidor(mostrarNotificacion = false) {
+        if (!esJefatura) return;
+
+        let config = leerConfigActualInputs();
 
         try {
             localStorage.setItem(storageKeyBoleta, JSON.stringify(config));
@@ -425,7 +441,10 @@
         .then(res => res.json())
         .then(data => {
             if (data && data.ok) {
-                ultimaConfiguracionGuardada = config;
+                ultimaConfiguracionGuardada = data.configuracion || config;
+                if (data.configuracion && data.configuracion.anterior) {
+                    configuracionPrevia = data.configuracion.anterior;
+                }
                 let btnRestaurar = document.getElementById('btn-restaurar-boleta');
                 if (btnRestaurar) {
                     btnRestaurar.style.borderColor = 'var(--azul-marino)';
@@ -464,11 +483,21 @@
 
     function recuperarConfiguracionBoleta(notificar = true) {
         try {
-            let config = (ultimaConfiguracionGuardada && Object.keys(ultimaConfiguracionGuardada).length > 0)
-                ? ultimaConfiguracionGuardada
-                : null;
+            let actual = leerConfigActualInputs();
+            let config = null;
 
-            if (!config) {
+            // 1. Si el usuario modificó campos en esta sesión, restaurar los valores que tenía al abrir la ficha
+            if (configAlAbrir && Object.keys(configAlAbrir).length > 0 && !sonConfigsIguales(actual, configAlAbrir)) {
+                config = configAlAbrir;
+            }
+            // 2. Si está viendo los mismos valores con los que abrió, restaurar la versión anterior guardada en BD
+            else if (configuracionPrevia && Object.keys(configuracionPrevia).length > 0 && !sonConfigsIguales(actual, configuracionPrevia)) {
+                config = configuracionPrevia;
+            }
+            // 3. Fallback a la última configuración guardada en servidor o localStorage
+            else if (ultimaConfiguracionGuardada && Object.keys(ultimaConfiguracionGuardada).length > 0) {
+                config = ultimaConfiguracionGuardada;
+            } else {
                 let guardadoLocal = localStorage.getItem(storageKeyBoleta);
                 if (guardadoLocal) {
                     config = JSON.parse(guardadoLocal);
@@ -498,10 +527,17 @@
 
             calcularVacaciones(false);
 
+            if (temporizadorGuardado) {
+                clearTimeout(temporizadorGuardado);
+            }
+            if (esJefatura && !sonConfigsIguales(actual, config)) {
+                guardarConfiguracionBoletaServidor(false);
+            }
+
             if (notificar) {
                 let aviso = document.getElementById('alerta-guardado-boleta');
                 if (aviso) {
-                    aviso.textContent = 'Última modificación del docente restaurada correctamente';
+                    aviso.textContent = 'Valores anteriores restaurados correctamente';
                     aviso.style.color = '#16a34a';
                     aviso.style.display = 'inline-block';
                     setTimeout(function() { aviso.style.display = 'none'; }, 3500);

@@ -225,4 +225,12 @@ class AccesoYFlujoTest extends TestCase
             ->assertOk()
             ->assertJsonStructure(['cantidad', 'pendientes_director', 'pendientes_jefatura']);
     }
+
+    public function test_el_codigo_de_ingreso_acepta_minusculas_y_espacios(): void
+    {
+        $this->post('/ingresar', [
+            'codigo' => ' doc001 ',
+            'contrasena' => 'Unsxx2026',
+        ])->assertRedirect('/panel');
+    }
 }

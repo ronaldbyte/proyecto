@@ -2,7 +2,7 @@
 @section('titulo', 'Docentes')
 @section('contenido')
 <form class="filtros" method="GET" style="gap: 12px; margin-bottom: 16px;">
-    <input name="buscar" value="{{ request('buscar') }}" placeholder="Código o nombre">
+    <input name="buscar" value="{{ request('buscar') }}" placeholder="Código, C.I. o nombre">
     <select name="carrera_id">
         @include('parciales.opciones-carreras', [
             'areasCatalogo' => $areas,

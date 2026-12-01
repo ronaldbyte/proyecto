@@ -32,7 +32,9 @@ class DocenteGestionController extends Controller
                 $q->where('nombre_completo', 'like', "%{$busqueda}%")
                     ->orWhere('nombres', 'like', "%{$busqueda}%")
                     ->orWhere('apellidos', 'like', "%{$busqueda}%")
-                    ->orWhereHas('usuario', fn ($u) => $u->where('codigo', 'like', "%{$busqueda}%"));
+                    ->orWhereHas('usuario', fn ($u) => $u
+                        ->where('codigo', 'like', "%{$busqueda}%")
+                        ->orWhere('ci', 'like', "%{$busqueda}%"));
             });
         }
 
@@ -219,6 +221,16 @@ class DocenteGestionController extends Controller
             'receso' => ['nullable', 'numeric', 'min:0', 'max:60'],
         ]);
 
+        $previa = is_array($docente->configuracion_boleta) ? $docente->configuracion_boleta : [];
+        $valoresPrevios = [
+            'gestion' => $previa['gestion'] ?? '',
+            'fecha_inicio' => $previa['fecha_inicio'] ?? '',
+            'acumulados' => (float) ($previa['acumulados'] ?? 0),
+            'licencias_pasadas' => (float) ($previa['licencias_pasadas'] ?? 0),
+            'descanso' => (float) ($previa['descanso'] ?? 5),
+            'receso' => (float) ($previa['receso'] ?? 3),
+        ];
+
         $configActual = [
             'gestion' => $validated['gestion'] ?? '',
             'fecha_inicio' => $validated['fecha_inicio'] ?? '',
@@ -228,6 +240,21 @@ class DocenteGestionController extends Controller
             'receso' => (float) ($validated['receso'] ?? 3),
             'actualizado_en' => now()->toDateTimeString(),
         ];
+
+        $cambioValores = ! empty($previa) && (
+            $valoresPrevios['gestion'] !== $configActual['gestion']
+            || $valoresPrevios['fecha_inicio'] !== $configActual['fecha_inicio']
+            || $valoresPrevios['acumulados'] !== $configActual['acumulados']
+            || $valoresPrevios['licencias_pasadas'] !== $configActual['licencias_pasadas']
+            || $valoresPrevios['descanso'] !== $configActual['descanso']
+            || $valoresPrevios['receso'] !== $configActual['receso']
+        );
+
+        if ($cambioValores) {
+            $configActual['anterior'] = $valoresPrevios;
+        } elseif (! empty($previa['anterior']) && is_array($previa['anterior'])) {
+            $configActual['anterior'] = $previa['anterior'];
+        }
 
         $docente->update([
             'configuracion_boleta' => $configActual,

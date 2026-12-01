@@ -326,6 +326,7 @@ img { max-width: 100%; }
 }
 .pagina { padding: 24px; }
 .rejilla { display: grid; gap: 12px; }
+.rejilla-5 { grid-template-columns: repeat(5, 1fr); }
 .rejilla-4 { grid-template-columns: repeat(4, 1fr); }
 .rejilla-3 { grid-template-columns: repeat(3, 1fr); }
 .rejilla-2 { grid-template-columns: repeat(2, 1fr); }
@@ -446,7 +447,7 @@ img { max-width: 100%; }
     .acceso-foto-texto h2 { font-size: 24px; }
     .acceso-foto-texto p,
     .acceso-departamento { font-size: 16px; }
-    .rejilla-4, .rejilla-3, .rejilla-2 { grid-template-columns: 1fr 1fr; }
+    .rejilla-5, .rejilla-4, .rejilla-3, .rejilla-2 { grid-template-columns: 1fr 1fr; }
     
     .barra-lateral {
         display: flex;
@@ -510,7 +511,7 @@ img { max-width: 100%; }
         padding-top: 10px;
         width: 100%;
     }
-    .rejilla-4, .rejilla-3, .rejilla-2 {
+    .rejilla-5, .rejilla-4, .rejilla-3, .rejilla-2 {
         grid-template-columns: 1fr;
         gap: 12px;
     }

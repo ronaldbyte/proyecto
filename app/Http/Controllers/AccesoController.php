@@ -57,7 +57,8 @@ class AccesoController extends Controller
 
     public function ingresar(IngresarRequest $request)
     {
-        $usuario = Usuario::where('codigo', $request->codigo)->first();
+        $codigo = strtoupper(trim((string) $request->codigo));
+        $usuario = Usuario::whereRaw('UPPER(codigo) = ?', [$codigo])->first();
 
         if (! $usuario || ! Hash::check($request->contrasena, $usuario->contrasena)) {
             return back()->withErrors([

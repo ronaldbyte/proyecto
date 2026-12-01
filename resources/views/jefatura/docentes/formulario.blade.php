@@ -52,7 +52,7 @@
             </div>
             <div class="campo">
                 <label>Área</label>
-                <select id="area_id" required>
+                <select name="area_id" id="area_id" required>
                     <option value="">Seleccione el área</option>
                     @foreach($areas as $area)
                         <option value="{{ $area->id }}" @selected(old('area_id', $docente->area_id ?? '')==$area->id)>{{ $area->nombre }}</option>

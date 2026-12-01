@@ -461,10 +461,26 @@ class VerificacionCalculosYNotificacionesTest extends TestCase
         $this->assertSame(3.5, (float) $docente->configuracion_boleta['acumulados']);
         $this->assertSame(15.0, (float) $docente->configuracion_boleta['licencias_pasadas']);
 
+        // Al guardar una segunda modificación, se conserva el respaldo en "anterior"
+        $this->actingAs($jefatura)
+            ->postJson("/jefatura/docentes/{$docente->id}/boleta-config", [
+                'gestion' => '2025-2026',
+                'fecha_inicio' => '2027-01-01',
+                'acumulados' => 8,
+                'licencias_pasadas' => 15,
+                'descanso' => 5,
+                'receso' => 3,
+            ])
+            ->assertOk();
+
+        $docente->refresh();
+        $this->assertSame(8.0, (float) $docente->configuracion_boleta['acumulados']);
+        $this->assertSame(3.5, (float) ($docente->configuracion_boleta['anterior']['acumulados'] ?? 0));
+
         // Al abrir la ficha del docente, los valores guardados deben estar predefinidos
         $respuestaFicha = $this->actingAs($jefatura)->get("/jefatura/docentes/{$docente->id}");
         $respuestaFicha->assertOk();
-        $respuestaFicha->assertSee('value="3.5"', false);
+        $respuestaFicha->assertSee('value="8"', false);
         $respuestaFicha->assertSee('value="15"', false);
         $respuestaFicha->assertSee('Restaurar valores anteriores');
     }

@@ -1,4 +1,4 @@
-<nav class="menu" id="menu-principal" data-estado="{{ route('notificaciones.estado') }}">
+<nav class="menu" id="menu-principal" @unless(auth()->user()->debe_cambiar_contrasena) data-estado="{{ route('notificaciones.estado') }}" @endunless>
     <a href="{{ route('panel') }}" class="{{ request()->routeIs('panel') ? 'activo' : '' }}">
         <span>Inicio</span>
     </a>
