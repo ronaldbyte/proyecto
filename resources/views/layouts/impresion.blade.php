@@ -9,7 +9,12 @@
         .membrete { display:flex; gap:16px; align-items:center; border-bottom:4px solid #c41e3a; padding-bottom:12px; margin-bottom:18px; }
         .membrete img { width:68px; height:68px; object-fit:contain; }
         h1 { margin:0; font-size:20px; color:#0b2a5b; }
-        @media print { .no-imprimir { display:none !important; } }
+        @media print {
+            @page { size: letter portrait; margin: 0; }
+            html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+            .pagina { padding: 12mm 14mm !important; }
+            .no-imprimir { display:none !important; }
+        }
     </style>
 </head>
 <body>
@@ -30,5 +35,17 @@
     </div>
     @yield('contenido')
 </div>
+<script>
+    (function () {
+        var tituloOriginal = document.title;
+        window.addEventListener('beforeprint', function () {
+            tituloOriginal = document.title;
+            document.title = ' ';
+        });
+        window.addEventListener('afterprint', function () {
+            document.title = tituloOriginal;
+        });
+    })();
+</script>
 </body>
 </html>

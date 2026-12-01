@@ -241,7 +241,13 @@
     @media print {
         @page {
             size: letter portrait;
-            margin: 5mm 8mm 5mm 8mm;
+            margin: 0;
+        }
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            background: #fff !important;
         }
         /* Ocultar elementos de la vista normal para que solo salga la boleta */
         body * {
@@ -255,15 +261,14 @@
             display: flex !important;
             flex-direction: column;
             justify-content: space-between;
-            position: absolute;
+            position: fixed;
             left: 0;
             top: 0;
             width: 100%;
-            height: 100%;
-            min-height: 265mm;
-            max-height: 269mm;
+            height: 278mm;
+            max-height: 278mm;
             margin: 0;
-            padding: 0;
+            padding: 6mm 9mm;
             box-sizing: border-box;
             background: #fff;
             color: #000;
