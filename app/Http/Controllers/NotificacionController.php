@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notificacion;
+use App\Models\Solicitud;
+use App\Soporte\Constantes;
 use Illuminate\Support\Facades\Auth;
 
 class NotificacionController extends Controller
@@ -19,14 +21,42 @@ class NotificacionController extends Controller
 
     public function estado()
     {
-        $usuario = Auth::user();
+        $usuario = Auth::user()->loadMissing('rol', 'docente');
         $cantidad = $usuario->notificacionesNoLeidas()->count();
         $ultima = $usuario->notificacionesNoLeidas()->latest('id')->first();
+
+        $pendientesDirector = 0;
+        if ($usuario->esDirector() && $usuario->docente) {
+            $carreraId = $usuario->docente->carrera_id;
+            $areaId = $usuario->docente->area_id;
+            $estados = $usuario->esDirectorCarrera()
+                ? [Constantes::ESTADO_PENDIENTE]
+                : [Constantes::ESTADO_PENDIENTE, Constantes::ESTADO_PENDIENTE_AREA];
+
+            $pendientesDirector = Solicitud::query()
+                ->whereHas('docente', function ($q) use ($usuario, $carreraId, $areaId) {
+                    $q->where('usuario_id', '!=', $usuario->id);
+                    if ($usuario->esDirectorCarrera()) {
+                        $q->where('carrera_id', $carreraId);
+                    }
+                    if ($usuario->esDirectorArea()) {
+                        $q->where('area_id', $areaId);
+                    }
+                })
+                ->whereIn('estado', $estados)
+                ->count();
+        }
+
+        $pendientesJefatura = $usuario->esJefatura()
+            ? Solicitud::where('estado', Constantes::ESTADO_PENDIENTE_JEFATURA)->count()
+            : 0;
 
         return response()->json([
             'cantidad' => $cantidad,
             'ultima_id' => $ultima?->id,
             'titulo' => $ultima?->titulo,
+            'pendientes_director' => $pendientesDirector,
+            'pendientes_jefatura' => $pendientesJefatura,
         ]);
     }
 

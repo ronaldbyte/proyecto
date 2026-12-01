@@ -288,34 +288,52 @@ document.addEventListener('DOMContentLoaded', function () {
         filtrarCarrerasPorArea();
     }
 
-    var campana = document.getElementById('campana-notificaciones');
-    function actualizarCampana() {
-        if (!campana) {
+    var menuPrincipal = document.getElementById('menu-principal');
+    function actualizarInsignia(enlaceId, valor) {
+        var enlace = document.getElementById(enlaceId);
+        if (!enlace) {
             return;
         }
-        var url = campana.getAttribute('data-estado');
+        var insignia = enlace.querySelector('.insignia-menu');
+        var cantidad = parseInt(valor || 0, 10);
+        if (cantidad > 0) {
+            if (!insignia) {
+                insignia = document.createElement('span');
+                insignia.className = 'insignia-menu';
+                enlace.appendChild(insignia);
+            }
+            insignia.textContent = cantidad;
+        } else if (insignia) {
+            insignia.remove();
+        }
+    }
+
+    function actualizarEstadoEnVivo() {
+        if (!menuPrincipal || document.hidden) {
+            return;
+        }
+        var url = menuPrincipal.getAttribute('data-estado');
         if (!url) {
             return;
         }
         fetch(url, { headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.json(); })
+            .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
-                var punto = campana.querySelector('.punto');
-                var cantidad = parseInt(data.cantidad || 0, 10);
-                if (cantidad > 0) {
-                    if (!punto) {
-                        punto = document.createElement('span');
-                        punto.className = 'punto';
-                        campana.appendChild(punto);
-                    }
-                    punto.textContent = cantidad;
-                } else if (punto) {
-                    punto.remove();
+                if (!data) {
+                    return;
                 }
+                actualizarInsignia('enlace-notificaciones', data.cantidad);
+                actualizarInsignia('enlace-pendientes-director', data.pendientes_director);
+                actualizarInsignia('enlace-pendientes-jefatura', data.pendientes_jefatura);
             })
             .catch(function () {});
     }
-    if (campana) {
-        setInterval(actualizarCampana, 20000);
+    if (menuPrincipal) {
+        setInterval(actualizarEstadoEnVivo, 15000);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                actualizarEstadoEnVivo();
+            }
+        });
     }
 });

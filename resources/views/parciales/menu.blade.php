@@ -1,8 +1,8 @@
-<nav class="menu">
+<nav class="menu" id="menu-principal" data-estado="{{ route('notificaciones.estado') }}">
     <a href="{{ route('panel') }}" class="{{ request()->routeIs('panel') ? 'activo' : '' }}">
         <span>Inicio</span>
     </a>
-    <a href="{{ route('notificaciones.listar') }}" class="{{ request()->routeIs('notificaciones.*') ? 'activo' : '' }}">
+    <a id="enlace-notificaciones" href="{{ route('notificaciones.listar') }}" class="{{ request()->routeIs('notificaciones.*') ? 'activo' : '' }}">
         <span>Notificaciones</span>
         @if(($cantidadNoLeidas ?? 0) > 0)
             <span class="insignia-menu">{{ $cantidadNoLeidas }}</span>
@@ -24,7 +24,7 @@
 
     @if(auth()->user()->esDirector())
         <div class="grupo">DIRECCIÓN</div>
-        <a href="{{ route('director.pendientes') }}" class="{{ request()->routeIs('director.pendientes') ? 'activo' : '' }}">
+        <a id="enlace-pendientes-director" href="{{ route('director.pendientes') }}" class="{{ request()->routeIs('director.pendientes') ? 'activo' : '' }}">
             <span>Solicitudes pendientes</span>
             @if(($pendientesDirectorCount ?? 0) > 0)
                 <span class="insignia-menu">{{ $pendientesDirectorCount }}</span>
@@ -37,7 +37,7 @@
 
     @if(auth()->user()->esJefatura())
         <div class="grupo">JEFATURA DE PERSONAL</div>
-        <a href="{{ route('jefatura.solicitudes.pendientes') }}" class="{{ request()->routeIs('jefatura.solicitudes.*') ? 'activo' : '' }}">
+        <a id="enlace-pendientes-jefatura" href="{{ route('jefatura.solicitudes.pendientes') }}" class="{{ request()->routeIs('jefatura.solicitudes.*') ? 'activo' : '' }}">
             <span>Solicitudes</span>
             @if(($pendientesJefaturaCount ?? 0) > 0)
                 <span class="insignia-menu">{{ $pendientesJefaturaCount }}</span>
@@ -62,4 +62,5 @@
         <a href="{{ route('jefatura.respaldo') }}" class="{{ request()->routeIs('jefatura.respaldo*') ? 'activo' : '' }}">
             <span>Copia de seguridad</span>
         </a>
-    @endif</nav>
+    @endif
+</nav>

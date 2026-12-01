@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Carrera;
+use App\Models\Rol;
+use App\Models\Usuario;
+use App\Soporte\Constantes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -122,7 +126,7 @@ class AccesoYFlujoTest extends TestCase
 
     public function test_un_docente_puede_consultar_su_codigo_por_ci(): void
     {
-        $usuario = \App\Models\Usuario::where('codigo', 'DOC001')->firstOrFail();
+        $usuario = Usuario::where('codigo', 'DOC001')->firstOrFail();
         $usuario->update(['ci' => '1234567']);
 
         $respuesta = $this->postJson('/consultar-codigo', ['ci' => '1234567']);
@@ -138,5 +142,87 @@ class AccesoYFlujoTest extends TestCase
         $respuesta = $this->postJson('/consultar-codigo', ['ci' => '99999999']);
         $respuesta->assertNotFound()
             ->assertJson(['exito' => false]);
+    }
+
+    public function test_jefatura_puede_registrar_docente_sin_correo_ni_celular_y_docente_los_completa_al_ingresar(): void
+    {
+        $jefatura = Usuario::where('codigo', 'JEF001')->firstOrFail();
+        $carrera = Carrera::where('codigo', 'INF')->firstOrFail();
+        $rolDocente = Rol::where('codigo', Constantes::ROL_DOCENTE)->firstOrFail();
+
+        // 1. Jefatura registra al docente dejando correo y teléfono vacíos
+        $this->actingAs($jefatura)->post('/jefatura/docentes', [
+            'ci' => '87654321',
+            'nombres' => 'Luis Fernando',
+            'apellidos' => 'Paredes Quispe',
+            'email' => '',
+            'telefono' => '',
+            'cargo' => 'Docente Titular',
+            'tipo_contrato' => Constantes::CONTRATO_TITULAR,
+            'carrera_id' => $carrera->id,
+            'rol_id' => $rolDocente->id,
+            'fecha_ingreso' => '2020-03-01',
+        ])->assertRedirect('/jefatura/docentes');
+
+        $usuarioNuevo = Usuario::where('ci', '87654321')->firstOrFail();
+        $this->assertNull($usuarioNuevo->email);
+        $this->assertNull($usuarioNuevo->docente->telefono);
+        $this->assertTrue($usuarioNuevo->debe_cambiar_contrasena);
+
+        // 2. El docente (como invitado) consulta su código con su CI
+        $this->post('/salir');
+        $consulta = $this->postJson('/consultar-codigo', ['ci' => '87654321']);
+        $consulta->assertOk()->assertJsonFragment(['codigo' => $usuarioNuevo->codigo]);
+
+        // 3. El docente ingresa con su código y CI, y el sistema lo obliga a cambiar contraseña y completar correo/celular
+        $this->post('/ingresar', [
+            'codigo' => $usuarioNuevo->codigo,
+            'contrasena' => '87654321',
+        ])->assertRedirect('/panel');
+
+        $this->get('/panel')->assertRedirect('/contrasena');
+
+        $this->get('/contrasena')
+            ->assertOk()
+            ->assertSee('Correo electrónico')
+            ->assertSee('Número de celular');
+
+        // 4. Si intenta guardar sin correo ni celular, debe exigirlos
+        $this->post('/contrasena', [
+            'contrasena_actual' => '87654321',
+            'contrasena' => 'NuevaClave2026',
+            'contrasena_confirmation' => 'NuevaClave2026',
+        ])->assertSessionHasErrors(['email', 'telefono']);
+
+        // 5. Al completar ambos campos y su nueva contraseña, se guardan y aparecen en Jefatura
+        $this->post('/contrasena', [
+            'email' => 'luis.paredes@gmail.com',
+            'telefono' => '72345678',
+            'contrasena_actual' => '87654321',
+            'contrasena' => 'NuevaClave2026',
+            'contrasena_confirmation' => 'NuevaClave2026',
+        ])->assertRedirect('/panel');
+
+        $usuarioNuevo->refresh();
+        $this->assertSame('luis.paredes@gmail.com', $usuarioNuevo->email);
+        $this->assertSame('72345678', $usuarioNuevo->docente->telefono);
+        $this->assertFalse($usuarioNuevo->debe_cambiar_contrasena);
+
+        // 6. Jefatura ya ve rescatados automáticamente el correo y el celular en la ficha del docente
+        $this->actingAs($jefatura)
+            ->get('/jefatura/docentes/'.$usuarioNuevo->docente->id)
+            ->assertOk()
+            ->assertSee('luis.paredes@gmail.com')
+            ->assertSee('72345678');
+    }
+
+    public function test_estado_de_notificaciones_incluye_contadores_en_vivo(): void
+    {
+        $jefatura = Usuario::where('codigo', 'JEF001')->firstOrFail();
+
+        $this->actingAs($jefatura)
+            ->getJson('/notificaciones/estado')
+            ->assertOk()
+            ->assertJsonStructure(['cantidad', 'pendientes_director', 'pendientes_jefatura']);
     }
 }

@@ -6,7 +6,9 @@ use App\Http\Requests\IngresarRequest;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AccesoController extends Controller
 {
@@ -86,30 +88,75 @@ class AccesoController extends Controller
 
     public function editarContrasena()
     {
-        return view('acceso.cambiar-contrasena');
+        $usuario = Auth::user()->load('docente');
+        $requiereEmail = ! filled($usuario->email);
+        $requiereTelefono = $usuario->docente !== null && ! filled($usuario->docente->telefono);
+
+        return view('acceso.cambiar-contrasena', compact('usuario', 'requiereEmail', 'requiereTelefono'));
     }
 
     public function actualizarContrasena(Request $request)
     {
-        $request->validate([
+        $usuario = $request->user()->load('docente');
+        $requiereEmail = ! filled($usuario->email);
+        $requiereTelefono = $usuario->docente !== null && ! filled($usuario->docente->telefono);
+
+        $reglas = [
             'contrasena_actual' => ['required'],
             'contrasena' => ['required', 'string', 'min:8', 'confirmed'],
-        ], [
+        ];
+
+        $mensajes = [
             'contrasena.confirmed' => 'La confirmación de la contraseña no coincide.',
             'contrasena.min' => 'La nueva contraseña debe tener al menos 8 caracteres.',
-        ]);
+            'email.required' => 'Debe ingresar su correo electrónico para recibir notificaciones.',
+            'email.email' => 'Ingrese un correo electrónico válido.',
+            'email.unique' => 'Ese correo electrónico ya está registrado para otro usuario.',
+            'telefono.required' => 'Debe ingresar su número de celular.',
+        ];
 
-        $usuario = $request->user();
-
-        if (! Hash::check($request->contrasena_actual, $usuario->contrasena)) {
-            return back()->withErrors(['contrasena_actual' => 'La contraseña actual no es correcta.']);
+        if ($requiereEmail) {
+            $reglas['email'] = [
+                'required',
+                'email',
+                'max:150',
+                Rule::unique('usuarios', 'email')->ignore($usuario->id),
+            ];
         }
 
-        $usuario->contrasena = $request->contrasena;
-        $usuario->debe_cambiar_contrasena = false;
-        $usuario->save();
+        if ($requiereTelefono) {
+            $reglas['telefono'] = ['required', 'string', 'max:40'];
+        }
 
-        return redirect()->route('panel')->with('exito', 'Contraseña actualizada correctamente.');
+        $request->validate($reglas, $mensajes);
+
+        if (! Hash::check($request->contrasena_actual, $usuario->contrasena)) {
+            return back()
+                ->withErrors(['contrasena_actual' => 'La contraseña actual no es correcta.'])
+                ->withInput($request->only('email', 'telefono'));
+        }
+
+        DB::transaction(function () use ($request, $usuario, $requiereEmail, $requiereTelefono) {
+            if ($requiereEmail) {
+                $usuario->email = trim((string) $request->email);
+            }
+
+            $usuario->contrasena = $request->contrasena;
+            $usuario->debe_cambiar_contrasena = false;
+            $usuario->save();
+
+            if ($requiereTelefono && $usuario->docente) {
+                $usuario->docente->update([
+                    'telefono' => trim((string) $request->telefono),
+                ]);
+            }
+        });
+
+        $mensaje = ($requiereEmail || $requiereTelefono)
+            ? 'Contraseña y datos de contacto guardados correctamente.'
+            : 'Contraseña actualizada correctamente.';
+
+        return redirect()->route('panel')->with('exito', $mensaje);
     }
 
     public function editarPerfil()

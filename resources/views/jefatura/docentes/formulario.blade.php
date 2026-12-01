@@ -22,8 +22,8 @@
                 <input name="ci" value="{{ old('ci', $docente->usuario->ci ?? '') }}" required>
             </div>
             <div class="campo">
-                <label>Correo electrónico</label>
-                <input type="email" name="email" value="{{ old('email', $docente->usuario->email ?? '') }}" required>
+                <label>Correo electrónico <small style="color:var(--gris); font-weight:400;">(opcional)</small></label>
+                <input type="email" name="email" value="{{ old('email', $docente->usuario->email ?? '') }}" placeholder="El docente podrá completarlo al ingresar">
             </div>
             <div class="campo">
                 <label>Nombres</label>
@@ -34,8 +34,8 @@
                 <input name="apellidos" value="{{ old('apellidos', $docente->apellidos ?? '') }}" required>
             </div>
             <div class="campo">
-                <label>Teléfono</label>
-                <input name="telefono" value="{{ old('telefono', $docente->telefono ?? '') }}">
+                <label>Teléfono / Celular <small style="color:var(--gris); font-weight:400;">(opcional)</small></label>
+                <input name="telefono" value="{{ old('telefono', $docente->telefono ?? '') }}" placeholder="El docente podrá completarlo al ingresar">
             </div>
             <div class="campo">
                 <label>Cargo</label>

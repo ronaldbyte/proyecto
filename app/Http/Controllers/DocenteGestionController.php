@@ -111,7 +111,7 @@ class DocenteGestionController extends Controller
             $usuario = Usuario::create([
                 'ci' => $request->ci,
                 'codigo' => $codigo,
-                'email' => $request->email,
+                'email' => $request->filled('email') ? trim((string) $request->email) : null,
                 'contrasena' => $request->ci, // Usar CI como contraseña por defecto
                 'rol_id' => $request->rol_id,
                 'activo' => true,
@@ -122,7 +122,7 @@ class DocenteGestionController extends Controller
                 'usuario_id' => $usuario->id,
                 'nombres' => $request->nombres,
                 'apellidos' => $request->apellidos,
-                'telefono' => $request->telefono,
+                'telefono' => $request->filled('telefono') ? trim((string) $request->telefono) : null,
                 'cargo' => $request->cargo,
                 'tipo_contrato' => $request->tipo_contrato,
                 'carrera_id' => $carrera->id,
@@ -164,7 +164,7 @@ class DocenteGestionController extends Controller
         DB::transaction(function () use ($request, $docente, $carrera) {
             $datosUsuario = [
                 'ci' => $request->ci,
-                'email' => $request->email,
+                'email' => $request->filled('email') ? trim((string) $request->email) : null,
                 'rol_id' => $request->rol_id,
                 'activo' => $request->boolean('activo'),
             ];
@@ -179,7 +179,7 @@ class DocenteGestionController extends Controller
             $docente->update([
                 'nombres' => $request->nombres,
                 'apellidos' => $request->apellidos,
-                'telefono' => $request->telefono,
+                'telefono' => $request->filled('telefono') ? trim((string) $request->telefono) : null,
                 'cargo' => $request->cargo,
                 'tipo_contrato' => $request->tipo_contrato,
                 'carrera_id' => $carrera->id,

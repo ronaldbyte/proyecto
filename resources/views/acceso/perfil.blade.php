@@ -54,12 +54,12 @@
     <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--borde);">
         <h4 style="margin: 0 0 12px; font-size: 15px; color: var(--azul-marino);">Datos de la Cuenta</h4>
         <div class="datos-fijos" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
-            <div><small>Correo institucional</small><strong>{{ $usuario->email }}</strong></div>
+            <div><small>Correo institucional</small><strong>{{ $usuario->email ?: 'No registrado' }}</strong></div>
             @if($usuario->docente)
                 <div><small>Carrera</small><strong>{{ $usuario->docente->carrera->nombre ?? 'N/A' }}</strong></div>
                 <div><small>Área</small><strong>{{ $usuario->docente->area->nombre ?? 'N/A' }}</strong></div>
                 <div><small>Cargo</small><strong>{{ $usuario->docente->cargo ?? 'Docente' }}</strong></div>
-                <div><small>Teléfono</small><strong>{{ $usuario->docente->telefono ?? 'No registrado' }}</strong></div>
+                <div><small>Teléfono</small><strong>{{ $usuario->docente->telefono ?: 'No registrado' }}</strong></div>
             @endif
         </div>
         <div style="margin-top: 16px;">

@@ -77,6 +77,6 @@
         </main>
     </div>
 </div>
-<script src="{{ asset('js/aplicacion.js') }}"></script>
+<script src="{{ asset('js/aplicacion.js') }}?v={{ file_exists(public_path('js/aplicacion.js')) ? filemtime(public_path('js/aplicacion.js')) : time() }}"></script>
 </body>
 </html>

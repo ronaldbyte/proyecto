@@ -28,7 +28,7 @@ class GuardarDocenteRequest extends FormRequest
             'nombres' => ['required', 'string', 'max:120'],
             'apellidos' => ['required', 'string', 'max:120'],
             'email' => [
-                'required',
+                'nullable',
                 'email',
                 'max:150',
                 Rule::unique('usuarios', 'email')->ignore($usuarioId),

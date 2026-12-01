@@ -7,7 +7,7 @@
         <div><small>Código</small><strong>{{ $docente->usuario->codigo }}</strong></div>
         <div><small>Carrera</small><strong>{{ $docente->carrera->nombre }}</strong></div>
         <div><small>Área</small><strong>{{ $docente->area->nombre }}</strong></div>
-        <div><small>Correo</small><strong>{{ $docente->usuario->email }}</strong></div>
+        <div><small>Correo</small><strong>{{ $docente->usuario->email ?: '—' }}</strong></div>
         <div><small>Días disponibles</small><strong>{{ $docente->dias_disponibles }}</strong></div>
     </div>
 
