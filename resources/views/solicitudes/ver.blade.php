@@ -7,6 +7,8 @@
         <div><small>Código</small><strong>{{ $solicitud->docente->usuario->codigo }}</strong></div>
         <div><small>Carrera</small><strong>{{ $solicitud->docente->carrera->nombre }}</strong></div>
         <div><small>Área</small><strong>{{ $solicitud->docente->area->nombre }}</strong></div>
+        <div><small>Correo electrónico</small><strong>{{ $solicitud->docente->usuario->email ?: '—' }}</strong></div>
+        <div><small>Celular</small><strong>{{ $solicitud->docente->telefono ?: '—' }}</strong></div>
         <div><small>Inicio</small><strong>{{ $solicitud->fecha_inicio->format('d/m/Y') }}</strong></div>
         <div><small>Conclusión</small><strong>{{ $solicitud->fecha_fin->format('d/m/Y') }}</strong></div>
         <div><small>Jornada</small><strong>{{ $solicitud->etiquetaJornada() }}</strong></div>

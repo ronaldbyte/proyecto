@@ -1,5 +1,5 @@
 <nav class="pestanas no-imprimir">
-    <a href="{{ route('jefatura.solicitudes.pendientes') }}" class="{{ request()->routeIs('jefatura.solicitudes.pendientes') ? 'activa' : '' }}">
+    <a id="pestana-pendientes-jefatura" href="{{ route('jefatura.solicitudes.pendientes') }}" class="{{ request()->routeIs('jefatura.solicitudes.pendientes') ? 'activa' : '' }}">
         Pendientes
         @if(($pendientesJefaturaCount ?? 0) > 0)
             <span class="insignia-menu">{{ $pendientesJefaturaCount }}</span>

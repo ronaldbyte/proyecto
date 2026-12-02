@@ -11,12 +11,24 @@ class NotificacionController extends Controller
 {
     public function listar()
     {
-        $notificaciones = Auth::user()
+        $usuario = Auth::user();
+        $idsNoLeidas = $usuario->notificacionesNoLeidas()->pluck('id')->all();
+
+        if (! empty($idsNoLeidas)) {
+            $usuario->notificaciones()
+                ->whereIn('id', $idsNoLeidas)
+                ->update([
+                    'leida' => true,
+                    'leida_en' => now(),
+                ]);
+        }
+
+        $notificaciones = $usuario
             ->notificaciones()
             ->latest()
             ->paginate(15);
 
-        return view('notificaciones.listar', compact('notificaciones'));
+        return view('notificaciones.listar', compact('notificaciones', 'idsNoLeidas'));
     }
 
     public function estado()
@@ -24,6 +36,9 @@ class NotificacionController extends Controller
         $usuario = Auth::user()->loadMissing('rol', 'docente');
         $cantidad = $usuario->notificacionesNoLeidas()->count();
         $ultima = $usuario->notificacionesNoLeidas()->latest('id')->first();
+        $misSolicitudesAviso = $usuario->puedeSolicitarLicencia()
+            ? $usuario->notificacionesNoLeidas()->whereIn('tipo', ['aprobada', 'rechazada'])->count()
+            : 0;
 
         $pendientesDirector = 0;
         if ($usuario->esDirector() && $usuario->docente) {
@@ -55,6 +70,7 @@ class NotificacionController extends Controller
             'cantidad' => $cantidad,
             'ultima_id' => $ultima?->id,
             'titulo' => $ultima?->titulo,
+            'mis_solicitudes_aviso' => $misSolicitudesAviso,
             'pendientes_director' => $pendientesDirector,
             'pendientes_jefatura' => $pendientesJefatura,
         ]);

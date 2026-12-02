@@ -3,6 +3,14 @@
 @section('subtitulo', $usuario->rol->nombre.' · '.$usuario->nombreVisible())
 @section('contenido')
 <div class="tarjeta" style="margin-bottom:16px;">
+    <div class="datos-fijos">
+        <div><small>Nombre completo</small><strong>{{ $usuario->nombreVisible() }}</strong></div>
+        <div><small>Código</small><strong>{{ $usuario->codigo }}</strong></div>
+        <div><small>Carrera</small><strong>{{ $docente?->carrera?->nombre ?? '—' }}</strong></div>
+        <div><small>Área</small><strong>{{ $docente?->area?->nombre ?? '—' }}</strong></div>
+        <div><small>Correo electrónico</small><strong>{{ $usuario->email ?: '—' }}</strong></div>
+        <div><small>Celular</small><strong>{{ $docente?->telefono ?: '—' }}</strong></div>
+    </div>
     <div class="acciones">
         <a class="boton boton-principal" href="{{ route('director.pendientes') }}">Revisar pendientes</a>
         @if($usuario->puedeSolicitarLicencia())

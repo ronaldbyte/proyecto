@@ -21,15 +21,15 @@
                 <div class="errores">{{ $errors->first() }}</div>
             @endif
 
-            <form method="POST" action="{{ route('ingresar.enviar') }}">
+            <form method="POST" action="{{ route('ingresar.enviar') }}" autocomplete="off">
                 @csrf
                 <div class="campo">
                     <label for="codigo">Código del docente</label>
-                    <input id="codigo" name="codigo" value="{{ old('codigo') }}" required autofocus>
+                    <input id="codigo" name="codigo" value="{{ old('codigo') }}" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
                 </div>
                 <div class="campo">
                     <label for="contrasena">Contraseña</label>
-                    <input id="contrasena" type="password" name="contrasena" required>
+                    <input id="contrasena" type="password" name="contrasena" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required>
                 </div>
                 <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:8px 0 16px;">
                     <input type="checkbox" name="recordarme" value="1"> Recordarme

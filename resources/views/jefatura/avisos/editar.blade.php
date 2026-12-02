@@ -8,7 +8,7 @@
         <div class="errores">Último error de envío: {{ $configuracion->ultimo_error }}</div>
     @endif
 
-    <form method="POST" action="{{ route('jefatura.avisos.guardar') }}">
+    <form method="POST" action="{{ route('jefatura.avisos.guardar') }}" autocomplete="off">
         @csrf
         <label style="display:flex;gap:8px;margin:10px 0;">
             <input type="hidden" name="activo" value="0">
@@ -18,11 +18,11 @@
         <div class="rejilla rejilla-2">
             <div class="campo">
                 <label>Gmail del sistema</label>
-                <input type="email" name="usuario" value="{{ old('usuario', $configuracion->usuario) }}" required>
+                <input type="email" name="usuario" value="{{ old('usuario', $configuracion->usuario) }}" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
             </div>
             <div class="campo">
                 <label>Contraseña de aplicación{{ $configuracion->contrasena ? ' (dejar en blanco para no cambiar)' : '' }}</label>
-                <input type="password" name="contrasena" {{ $configuracion->contrasena ? '' : 'required' }} autocomplete="new-password">
+                <input type="password" name="contrasena" {{ $configuracion->contrasena ? '' : 'required' }} autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')">
             </div>
         </div>
         <button class="boton boton-principal" type="submit">Guardar</button>

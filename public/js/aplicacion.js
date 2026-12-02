@@ -323,8 +323,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
                 actualizarInsignia('enlace-notificaciones', data.cantidad);
+                actualizarInsignia('enlace-mis-solicitudes', data.mis_solicitudes_aviso);
                 actualizarInsignia('enlace-pendientes-director', data.pendientes_director);
                 actualizarInsignia('enlace-pendientes-jefatura', data.pendientes_jefatura);
+                actualizarInsignia('pestana-pendientes-jefatura', data.pendientes_jefatura);
             })
             .catch(function () {});
     }

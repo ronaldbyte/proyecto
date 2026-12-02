@@ -14,8 +14,11 @@
         <a href="{{ route('solicitudes.crear') }}" class="{{ request()->routeIs('solicitudes.crear') ? 'activo' : '' }}">
             <span>Solicitar licencia</span>
         </a>
-        <a href="{{ route('solicitudes.mias') }}" class="{{ request()->routeIs('solicitudes.mias') ? 'activo' : '' }}">
+        <a id="enlace-mis-solicitudes" href="{{ route('solicitudes.mias') }}" class="{{ request()->routeIs('solicitudes.mias') ? 'activo' : '' }}">
             <span>Mis solicitudes</span>
+            @if(($misSolicitudesNoLeidasCount ?? 0) > 0)
+                <span class="insignia-menu">{{ $misSolicitudesNoLeidasCount }}</span>
+            @endif
         </a>
         <a href="{{ route('historial.propio') }}" class="{{ request()->routeIs('historial.propio') ? 'activo' : '' }}">
             <span>Mi historial</span>

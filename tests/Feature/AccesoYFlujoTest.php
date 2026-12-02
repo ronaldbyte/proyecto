@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Carrera;
+use App\Models\Notificacion;
 use App\Models\Rol;
 use App\Models\Usuario;
 use App\Soporte\Constantes;
@@ -232,5 +233,62 @@ class AccesoYFlujoTest extends TestCase
             'codigo' => ' doc001 ',
             'contrasena' => 'Unsxx2026',
         ])->assertRedirect('/panel');
+    }
+
+    public function test_notificaciones_se_marcan_leidas_automaticamente_al_ingresar_y_sin_botones_extra(): void
+    {
+        $docenteUsuario = Usuario::where('codigo', 'DOC001')->firstOrFail();
+
+        Notificacion::create([
+            'usuario_id' => $docenteUsuario->id,
+            'tipo' => 'aprobada',
+            'titulo' => 'Solicitud aprobada',
+            'mensaje' => 'Su solicitud fue aprobada.',
+            'leida' => false,
+        ]);
+
+        // Antes de abrir notificaciones, aparecen en vivo tanto en Notificaciones como en Mis solicitudes
+        $this->actingAs($docenteUsuario)
+            ->getJson('/notificaciones/estado')
+            ->assertOk()
+            ->assertJson([
+                'cantidad' => 1,
+                'mis_solicitudes_aviso' => 1,
+            ]);
+
+        // Al entrar a Notificaciones se marcan leídas automáticamente y no aparecen botones de "Marcar como leída"
+        $respuesta = $this->actingAs($docenteUsuario)->get('/notificaciones');
+        $respuesta->assertOk()
+            ->assertSee('Solicitud aprobada')
+            ->assertDontSee('Marcar como leída')
+            ->assertDontSee('Marcar todas como leídas');
+
+        $this->assertSame(0, $docenteUsuario->notificacionesNoLeidas()->count());
+    }
+
+    public function test_paneles_muestran_correo_y_celular_y_formulario_docente_sin_texto_extra(): void
+    {
+        $jefatura = Usuario::where('codigo', 'JEF001')->firstOrFail();
+        $director = Usuario::where('codigo', 'DIRA01')->firstOrFail();
+        $docente = Usuario::where('codigo', 'DOC001')->firstOrFail();
+
+        $this->actingAs($docente)->get('/panel')
+            ->assertOk()
+            ->assertSee($docente->email)
+            ->assertSee($docente->docente->telefono);
+
+        $this->actingAs($director)->get('/panel')
+            ->assertOk()
+            ->assertSee($director->email)
+            ->assertSee($director->docente->telefono);
+
+        $this->actingAs($jefatura)->get('/panel')
+            ->assertOk()
+            ->assertSee($jefatura->email)
+            ->assertSee($jefatura->docente->telefono);
+
+        $this->actingAs($jefatura)->get('/jefatura/docentes/crear')
+            ->assertOk()
+            ->assertDontSee('El docente podrá completarlo al ingresar');
     }
 }

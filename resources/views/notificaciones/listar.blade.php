@@ -1,25 +1,37 @@
 @extends('layouts.principal')
 @section('titulo', 'Notificaciones')
 @section('contenido')
-<div class="acciones" style="margin-bottom:16px;">
-    <form method="POST" action="{{ route('notificaciones.todas') }}">
-        @csrf
-        <button class="boton boton-suave" type="submit">Marcar todas como leídas</button>
-    </form>
-</div>
+@php
+    $idsNoLeidas = $idsNoLeidas ?? [];
+    $etiquetasTipo = [
+        'nueva_solicitud' => 'Nueva solicitud',
+        'pendiente_area' => 'Pendiente de Director de Área',
+        'pendiente_jefatura' => 'Pendiente de Jefatura',
+        'aprobada' => 'Solicitud aprobada',
+        'rechazada' => 'Solicitud rechazada',
+        'recordatorio_jefatura' => 'Recordatorio de Jefatura',
+    ];
+@endphp
 <div class="tarjeta">
     @forelse($notificaciones as $notificacion)
-        <div style="padding:12px 0;border-bottom:1px solid var(--borde); {{ $notificacion->leida ? '' : 'background:#f7f9fd;border-radius:8px;padding:12px;' }}">
-            <strong>{{ $notificacion->titulo }}</strong>
-            <span class="estado {{ $notificacion->leida ? 'estado-cancelada' : 'estado-jefatura' }}">{{ $notificacion->leida ? 'Leída' : 'No leída' }}</span>
-            <p>{{ $notificacion->mensaje }}</p>
-            <small>{{ $notificacion->created_at->format('d/m/Y H:i') }} · {{ $notificacion->tipo }}</small>
-            @if(! $notificacion->leida)
-                <form method="POST" action="{{ route('notificaciones.leer', $notificacion) }}" style="margin-top:8px;">
-                    @csrf
-                    <button class="boton boton-azul" type="submit">Marcar como leída</button>
-                </form>
-            @endif
+        @php
+            $esReciente = in_array($notificacion->id, $idsNoLeidas, true);
+            $etiquetaTipo = $etiquetasTipo[$notificacion->tipo] ?? ucfirst(str_replace('_', ' ', (string) $notificacion->tipo));
+        @endphp
+        <div style="padding:12px; border-bottom:1px solid var(--borde); {{ $esReciente ? 'background:#f7f9fd; border-radius:8px; margin-bottom:6px;' : '' }}">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <strong>{{ $notificacion->titulo }}</strong>
+                    @if($esReciente)
+                        <span class="estado estado-jefatura" style="margin-left:6px;">Nueva</span>
+                    @endif
+                </div>
+                @if($notificacion->solicitud_id)
+                    <a class="boton boton-suave" href="{{ route('solicitudes.ver', $notificacion->solicitud_id) }}">Ver solicitud</a>
+                @endif
+            </div>
+            <p style="margin:6px 0;">{{ $notificacion->mensaje }}</p>
+            <small style="color:var(--gris);">{{ $notificacion->created_at->format('d/m/Y H:i') }} · {{ $etiquetaTipo }}</small>
         </div>
     @empty
         <p class="vacio">No tiene notificaciones.</p>

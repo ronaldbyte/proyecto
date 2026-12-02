@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Solicitud;
 use App\Services\ServicioCorreo;
+use App\Soporte\Constantes;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -45,6 +47,9 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $cantidadNoLeidas = $usuario->notificacionesNoLeidas()->count();
+            $misSolicitudesNoLeidasCount = $usuario->puedeSolicitarLicencia()
+                ? $usuario->notificacionesNoLeidas()->whereIn('tipo', ['aprobada', 'rechazada'])->count()
+                : 0;
             $pendientesDirectorCount = 0;
             $pendientesJefaturaCount = 0;
             $todasPendientesJefaturaCount = 0;
@@ -53,7 +58,7 @@ class AppServiceProvider extends ServiceProvider
                 $carreraId = $usuario->docente?->carrera_id;
                 $areaId = $usuario->docente?->area_id;
 
-                $consulta = \App\Models\Solicitud::query()->whereHas('docente', function ($q) use ($usuario, $carreraId, $areaId) {
+                $consulta = Solicitud::query()->whereHas('docente', function ($q) use ($usuario, $carreraId, $areaId) {
                     $q->where('usuario_id', '!=', $usuario->id);
                     if ($usuario->esDirectorCarrera()) {
                         $q->where('carrera_id', $carreraId);
@@ -64,23 +69,24 @@ class AppServiceProvider extends ServiceProvider
                 });
 
                 $estados = $usuario->esDirectorCarrera()
-                    ? [\App\Soporte\Constantes::ESTADO_PENDIENTE]
-                    : [\App\Soporte\Constantes::ESTADO_PENDIENTE, \App\Soporte\Constantes::ESTADO_PENDIENTE_AREA];
+                    ? [Constantes::ESTADO_PENDIENTE]
+                    : [Constantes::ESTADO_PENDIENTE, Constantes::ESTADO_PENDIENTE_AREA];
 
                 $pendientesDirectorCount = $consulta->whereIn('estado', $estados)->count();
             }
 
             if ($usuario->esJefatura()) {
-                $pendientesJefaturaCount = \App\Models\Solicitud::where('estado', \App\Soporte\Constantes::ESTADO_PENDIENTE_JEFATURA)->count();
-                $todasPendientesJefaturaCount = \App\Models\Solicitud::whereIn('estado', [
-                    \App\Soporte\Constantes::ESTADO_PENDIENTE,
-                    \App\Soporte\Constantes::ESTADO_PENDIENTE_AREA,
-                    \App\Soporte\Constantes::ESTADO_PENDIENTE_JEFATURA,
+                $pendientesJefaturaCount = Solicitud::where('estado', Constantes::ESTADO_PENDIENTE_JEFATURA)->count();
+                $todasPendientesJefaturaCount = Solicitud::whereIn('estado', [
+                    Constantes::ESTADO_PENDIENTE,
+                    Constantes::ESTADO_PENDIENTE_AREA,
+                    Constantes::ESTADO_PENDIENTE_JEFATURA,
                 ])->count();
             }
 
             $vista->with([
                 'cantidadNoLeidas' => $cantidadNoLeidas,
+                'misSolicitudesNoLeidasCount' => $misSolicitudesNoLeidasCount,
                 'pendientesDirectorCount' => $pendientesDirectorCount,
                 'pendientesJefaturaCount' => $pendientesJefaturaCount,
                 'todasPendientesJefaturaCount' => $todasPendientesJefaturaCount,

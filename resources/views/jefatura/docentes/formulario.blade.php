@@ -2,7 +2,7 @@
 @section('titulo', $docente ? 'Editar docente' : 'Registrar docente')
 @section('contenido')
 <div class="tarjeta">
-    <form method="POST" action="{{ $docente ? route('jefatura.docentes.actualizar', $docente) : route('jefatura.docentes.guardar') }}">
+    <form method="POST" action="{{ $docente ? route('jefatura.docentes.actualizar', $docente) : route('jefatura.docentes.guardar') }}" autocomplete="off">
         @csrf
         @if($docente) @method('PUT') @endif
         <div class="rejilla rejilla-2">
@@ -19,23 +19,23 @@
             </div>
             <div class="campo">
                 <label>Carnet de Identidad (CI)</label>
-                <input name="ci" value="{{ old('ci', $docente->usuario->ci ?? '') }}" required>
+                <input name="ci" value="{{ old('ci', $docente->usuario->ci ?? '') }}" autocomplete="off" required>
             </div>
             <div class="campo">
                 <label>Correo electrónico <small style="color:var(--gris); font-weight:400;">(opcional)</small></label>
-                <input type="email" name="email" value="{{ old('email', $docente->usuario->email ?? '') }}" placeholder="El docente podrá completarlo al ingresar">
+                <input type="email" name="email" value="{{ old('email', $docente->usuario->email ?? '') }}" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
             </div>
             <div class="campo">
                 <label>Nombres</label>
-                <input name="nombres" value="{{ old('nombres', $docente->nombres ?? '') }}" required>
+                <input name="nombres" value="{{ old('nombres', $docente->nombres ?? '') }}" autocomplete="off" required>
             </div>
             <div class="campo">
                 <label>Apellidos</label>
-                <input name="apellidos" value="{{ old('apellidos', $docente->apellidos ?? '') }}" required>
+                <input name="apellidos" value="{{ old('apellidos', $docente->apellidos ?? '') }}" autocomplete="off" required>
             </div>
             <div class="campo">
                 <label>Teléfono / Celular <small style="color:var(--gris); font-weight:400;">(opcional)</small></label>
-                <input name="telefono" value="{{ old('telefono', $docente->telefono ?? '') }}" placeholder="El docente podrá completarlo al ingresar">
+                <input name="telefono" value="{{ old('telefono', $docente->telefono ?? '') }}" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
             </div>
             <div class="campo">
                 <label>Cargo</label>
@@ -94,7 +94,7 @@
             @if($docente)
             <div class="campo">
                 <label>Contraseña (dejar en blanco para no cambiar)</label>
-                <input type="password" name="contrasena" minlength="5">
+                <input type="password" name="contrasena" minlength="5" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')">
             </div>
             @endif
         </div>

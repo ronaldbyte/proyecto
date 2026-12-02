@@ -4,6 +4,15 @@
 @if(! $avisosListos)
     <div class="alerta">Los avisos al celular no están activos. <a href="{{ route('jefatura.avisos') }}">Configurar</a></div>
 @endif
+<div class="tarjeta" style="margin-bottom:16px;">
+    <div class="datos-fijos" style="margin-bottom:0;">
+        <div><small>Nombre completo</small><strong>{{ $usuario->nombreVisible() }}</strong></div>
+        <div><small>Código</small><strong>{{ $usuario->codigo }}</strong></div>
+        <div><small>Cargo</small><strong>{{ $usuario->docente?->cargo ?? 'Jefatura de Personal' }}</strong></div>
+        <div><small>Correo electrónico</small><strong>{{ $usuario->email ?: '—' }}</strong></div>
+        <div><small>Celular</small><strong>{{ $usuario->docente?->telefono ?: '—' }}</strong></div>
+    </div>
+</div>
 <div class="rejilla rejilla-4" style="gap: 12px; margin-bottom: 16px;">
     <div class="tarjeta metrica" style="margin: 0 !important;"><span>Docentes</span><strong>{{ $totales['docentes'] }}</strong></div>
     <div class="tarjeta metrica" style="margin: 0 !important;"><span>Pendientes de Dirección</span><strong>{{ $totales['pendientes'] }}</strong></div>

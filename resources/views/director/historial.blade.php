@@ -9,6 +9,7 @@
         <option value="pendiente_jefatura" @selected(request('estado')==='pendiente_jefatura')>Pendiente de Jefatura</option>
         <option value="aprobada" @selected(request('estado')==='aprobada')>Aprobada</option>
         <option value="rechazada" @selected(request('estado')==='rechazada')>Rechazada</option>
+        <option value="cancelada" @selected(request('estado')==='cancelada')>Cancelada</option>
     </select>
     <button class="boton boton-azul" type="submit">Filtrar</button>
 </form>

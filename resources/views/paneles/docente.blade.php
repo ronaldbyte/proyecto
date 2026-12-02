@@ -9,6 +9,8 @@
         <div><small>Carrera</small><strong>{{ $docente?->carrera?->nombre ?? '—' }}</strong></div>
         <div><small>Área</small><strong>{{ $docente?->area?->nombre ?? '—' }}</strong></div>
         <div><small>Contrato</small><strong>{{ $docente?->etiquetaContrato() ?? '—' }}</strong></div>
+        <div><small>Correo electrónico</small><strong>{{ $usuario->email ?: '—' }}</strong></div>
+        <div><small>Celular</small><strong>{{ $docente?->telefono ?: '—' }}</strong></div>
     </div>
     @if($usuario->puedeSolicitarLicencia())
         <div class="acciones">

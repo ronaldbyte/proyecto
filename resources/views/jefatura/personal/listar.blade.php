@@ -11,6 +11,7 @@
                 <th>Código</th>
                 <th>Nombre</th>
                 <th>Correo</th>
+                <th>Celular</th>
                 <th>Cargo</th>
                 <th>Estado</th>
                 <th></th>
@@ -21,7 +22,8 @@
                 <tr>
                     <td>{{ $jefe->usuario->codigo }}</td>
                     <td>{{ $jefe->nombre_completo }}</td>
-                    <td>{{ $jefe->usuario->email }}</td>
+                    <td>{{ $jefe->usuario->email ?: '—' }}</td>
+                    <td>{{ $jefe->telefono ?: '—' }}</td>
                     <td>{{ $jefe->cargo }}</td>
                     <td>{{ $jefe->usuario->activo ? 'Activo' : 'Inactivo' }}</td>
                     <td style="white-space: nowrap; width: 1%;">
@@ -32,7 +34,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="vacio">No hay jefes de personal registrados.</td>
+                    <td colspan="7" class="vacio">No hay jefes de personal registrados.</td>
                 </tr>
             @endforelse
         </tbody>

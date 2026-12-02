@@ -19,8 +19,17 @@ class SolicitudController extends Controller
 
     public function mias(Request $request)
     {
-        abort_unless(Auth::user()->puedeSolicitarLicencia(), 403);
-        $docente = Auth::user()->docente;
+        $usuario = Auth::user();
+        abort_unless($usuario->puedeSolicitarLicencia(), 403);
+        $docente = $usuario->docente;
+
+        $usuario->notificaciones()
+            ->where('leida', false)
+            ->whereIn('tipo', ['aprobada', 'rechazada'])
+            ->update([
+                'leida' => true,
+                'leida_en' => now(),
+            ]);
 
         $consulta = $docente->solicitudes()->latest();
 
@@ -58,6 +67,14 @@ class SolicitudController extends Controller
     {
         $usuario = Auth::user();
         $this->autorizarVer($usuario, $solicitud);
+
+        $usuario->notificaciones()
+            ->where('leida', false)
+            ->where('solicitud_id', $solicitud->id)
+            ->update([
+                'leida' => true,
+                'leida_en' => now(),
+            ]);
 
         $solicitud->load(['docente.carrera', 'docente.area', 'docente.usuario', 'aprobaciones.usuario']);
 
