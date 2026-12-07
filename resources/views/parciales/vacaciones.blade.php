@@ -185,28 +185,28 @@
                             <td style="border: 1px solid #000; padding: 2px 4px; text-align: right; font-weight: bold; width: 48px;"><span class="boleta-dias-asignados">{{ $docente->dias_asignados }}</span> d</td>
                         </tr>
                         <tr>
+                            <td style="border: 1px solid #000; padding: 2px 4px;">Descanso Pedag. / Receso:</td>
+                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-descanso">5</span> / <span class="boleta-receso">3</span></td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 2px 4px;">Licencias:</td>
+                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-licencias-total">{{ $docente->dias_utilizados }}</span> d</td>
+                        </tr>
+                        <tr>
                             <td style="border: 1px solid #000; padding: 2px 4px;">Días acumulados anteriores (G/P):</td>
                             <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-acumulados">0</span> d</td>
                         </tr>
                         <tr>
-                            <td style="border: 1px solid #000; padding: 2px 4px;">Licencias a la fecha:</td>
-                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-utilizados">{{ $docente->dias_utilizados }}</span> d</td>
-                        </tr>
-                        <tr>
-                            <td style="border: 1px solid #000; padding: 2px 4px;">Licencias pasadas:</td>
-                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-licencias-pasadas">0</span> d</td>
-                        </tr>
-                        <tr>
-                            <td style="border: 1px solid #000; padding: 2px 4px;">Días pendientes:</td>
-                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right; font-weight: bold; color: #0b2a5b;"><span class="boleta-pendientes">0</span> d</td>
-                        </tr>
-                        <tr>
-                            <td style="border: 1px solid #000; padding: 2px 4px;">Descanso Pedag. / Receso:</td>
-                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right;"><span class="boleta-descanso">5</span> / <span class="boleta-receso">3</span></td>
+                            <td style="border: 1px solid #000; padding: 2px 4px;">Total vacaciones:</td>
+                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right; font-weight: bold;"><span class="boleta-total-vacaciones">0</span> d</td>
                         </tr>
                         <tr style="background-color: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: bold;">
                             <td style="border: 1px solid #000; padding: 2.5px 4px;">TOTAL DÍAS A GOZAR:</td>
                             <td style="border: 1px solid #000; padding: 2.5px 4px; text-align: right; font-size: 10px;"><span class="boleta-total">0</span> d</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #000; padding: 2px 4px;">Días pendientes (Prox):</td>
+                            <td style="border: 1px solid #000; padding: 2px 4px; text-align: right; font-weight: bold; color: #0b2a5b;"><span class="boleta-pendientes">0</span> d</td>
                         </tr>
                     </tbody>
                 </table>
@@ -702,6 +702,8 @@
         actualizarClases('boleta-acumulados', acumulados);
         actualizarClases('boleta-utilizados', utilizados);
         actualizarClases('boleta-licencias-pasadas', licenciasPasadas);
+        actualizarClases('boleta-licencias-total', totalLicencias);
+        actualizarClases('boleta-total-vacaciones', balanceBruto > 0 ? balanceBruto : 0);
         actualizarClases('boleta-pendientes', diasPendientes);
         actualizarClases('boleta-descanso', descanso);
         actualizarClases('boleta-receso', receso);
