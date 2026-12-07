@@ -11,6 +11,9 @@
     $licenciasPasadasActual = isset($cfg['licencias_pasadas']) ? (float) $cfg['licencias_pasadas'] : 0.0;
     $descansoActual = isset($cfg['descanso']) ? (float) $cfg['descanso'] : 5.0;
     $recesoActual = isset($cfg['receso']) ? (float) $cfg['receso'] : 3.0;
+    $historialBoleta = is_array($cfg['historial'] ?? null)
+        ? array_values($cfg['historial'])
+        : (!empty($cfg['anterior']) && is_array($cfg['anterior']) ? [$cfg['anterior']] : []);
     $tieneConfigGuardada = !empty($cfg);
 @endphp
 @if($docente)
@@ -396,9 +399,10 @@
     }
 
     const storageKeyBoleta = 'boleta_config_docente_{{ $docente->id }}';
-    const configAlAbrir = @json($cfg);
     let ultimaConfiguracionGuardada = @json($cfg);
-    let configuracionPrevia = @json($cfg['anterior'] ?? null);
+    let historialBoleta = @json($historialBoleta);
+    let snapshotAntesDeRestaurar = null;
+    let indiceRestauracion = -1;
     const esJefatura = {{ Auth::user()?->esJefatura() ? 'true' : 'false' }};
     const urlGuardarBoleta = '{{ route("jefatura.docentes.boleta_config", $docente) }}';
     const csrfToken = '{{ csrf_token() }}';
@@ -425,10 +429,40 @@
             && (parseFloat(a.receso ?? 3) || 0) === (parseFloat(b.receso ?? 3) || 0);
     }
 
-    function guardarConfiguracionBoletaServidor(mostrarNotificacion = false) {
+    function aplicarConfigEnInputs(config) {
+        let gestion = config.gestion !== undefined ? config.gestion : '{{ $gestionDefecto }}';
+        let fechaInicio = (config.fecha_inicio || config.fechaInicio) !== undefined ? (config.fecha_inicio || config.fechaInicio) : '{{ $fechaInicioDefecto }}';
+        let acumulados = config.acumulados !== undefined ? config.acumulados : 0;
+        let licenciasPasadas = (config.licencias_pasadas !== undefined ? config.licencias_pasadas : config.licenciasPasadas) || 0;
+        let descanso = config.descanso !== undefined ? config.descanso : 5;
+        let receso = config.receso !== undefined ? config.receso : 3;
+
+        if (document.getElementById('inp-gestion')) document.getElementById('inp-gestion').value = gestion;
+        if (document.getElementById('inp-fecha-inicio')) document.getElementById('inp-fecha-inicio').value = fechaInicio;
+        if (document.getElementById('inp-acumulados')) document.getElementById('inp-acumulados').value = acumulados;
+        if (document.getElementById('inp-licencias-pasadas')) document.getElementById('inp-licencias-pasadas').value = licenciasPasadas;
+        if (document.getElementById('inp-descanso')) document.getElementById('inp-descanso').value = descanso;
+        if (document.getElementById('inp-receso')) document.getElementById('inp-receso').value = receso;
+
+        calcularVacaciones(false);
+    }
+
+    function mostrarAvisoBoleta(texto) {
+        let aviso = document.getElementById('alerta-guardado-boleta');
+        if (aviso) {
+            aviso.textContent = texto;
+            aviso.style.color = '#16a34a';
+            aviso.style.display = 'inline-block';
+            if (window._timerAvisoBoleta) clearTimeout(window._timerAvisoBoleta);
+            window._timerAvisoBoleta = setTimeout(function() { aviso.style.display = 'none'; }, 3500);
+        }
+    }
+
+    function guardarConfiguracionBoletaServidor(mostrarNotificacion = false, esRestauracion = false) {
         if (!esJefatura) return;
 
         let config = leerConfigActualInputs();
+        let payload = Object.assign({}, config, { es_restauracion: esRestauracion });
 
         try {
             localStorage.setItem(storageKeyBoleta, JSON.stringify(config));
@@ -441,26 +475,22 @@
                 'X-CSRF-TOKEN': csrfToken,
                 'Accept': 'application/json'
             },
-            body: JSON.stringify(config)
+            body: JSON.stringify(payload)
         })
         .then(res => res.json())
         .then(data => {
             if (data && data.ok) {
                 ultimaConfiguracionGuardada = data.configuracion || config;
-                if (data.configuracion && data.configuracion.anterior) {
-                    configuracionPrevia = data.configuracion.anterior;
+                if (data.configuracion && Array.isArray(data.configuracion.historial)) {
+                    historialBoleta = data.configuracion.historial;
                 }
                 let btnRestaurar = document.getElementById('btn-restaurar-boleta');
                 if (btnRestaurar) {
                     btnRestaurar.style.borderColor = 'var(--azul-marino)';
                     btnRestaurar.style.fontWeight = '600';
                 }
-                let aviso = document.getElementById('alerta-guardado-boleta');
-                if (aviso) {
-                    aviso.textContent = mostrarNotificacion ? 'Valores guardados permanentemente' : 'Guardado en sistema';
-                    aviso.style.color = '#16a34a';
-                    aviso.style.display = 'inline-block';
-                    setTimeout(function() { aviso.style.display = 'none'; }, 3000);
+                if (!esRestauracion) {
+                    mostrarAvisoBoleta(mostrarNotificacion ? 'Valores guardados permanentemente' : 'Guardado en sistema');
                 }
             }
         })
@@ -473,80 +503,91 @@
         calcularVacaciones(false);
         if (!esJefatura) return;
 
+        indiceRestauracion = -1;
+        snapshotAntesDeRestaurar = null;
+
         if (temporizadorGuardado) {
             clearTimeout(temporizadorGuardado);
         }
 
         if (inmediato) {
-            guardarConfiguracionBoletaServidor(false);
+            guardarConfiguracionBoletaServidor(false, false);
         } else {
             temporizadorGuardado = setTimeout(function() {
-                guardarConfiguracionBoletaServidor(false);
-            }, 1000);
+                guardarConfiguracionBoletaServidor(false, false);
+            }, 800);
         }
     }
 
     function recuperarConfiguracionBoleta(notificar = true) {
         try {
-            let actual = leerConfigActualInputs();
-            let config = null;
+            if (temporizadorGuardado) {
+                clearTimeout(temporizadorGuardado);
+                temporizadorGuardado = null;
+            }
 
-            // 1. Si el usuario modificó campos en esta sesión, restaurar los valores que tenía al abrir la ficha
-            if (configAlAbrir && Object.keys(configAlAbrir).length > 0 && !sonConfigsIguales(actual, configAlAbrir)) {
-                config = configAlAbrir;
+            let actual = leerConfigActualInputs();
+
+            // Si recién escribió algo que aún no se guardaba, el primer clic vuelve a la última guardada
+            if (indiceRestauracion === -1
+                && ultimaConfiguracionGuardada
+                && Object.keys(ultimaConfiguracionGuardada).length > 0
+                && !sonConfigsIguales(actual, ultimaConfiguracionGuardada)) {
+                snapshotAntesDeRestaurar = actual;
+                aplicarConfigEnInputs(ultimaConfiguracionGuardada);
+                if (notificar) {
+                    mostrarAvisoBoleta('Se restauró la última configuración guardada');
+                }
+                return true;
             }
-            // 2. Si está viendo los mismos valores con los que abrió, restaurar la versión anterior guardada en BD
-            else if (configuracionPrevia && Object.keys(configuracionPrevia).length > 0 && !sonConfigsIguales(actual, configuracionPrevia)) {
-                config = configuracionPrevia;
-            }
-            // 3. Fallback a la última configuración guardada en servidor o localStorage
-            else if (ultimaConfiguracionGuardada && Object.keys(ultimaConfiguracionGuardada).length > 0) {
-                config = ultimaConfiguracionGuardada;
-            } else {
+
+            if (!Array.isArray(historialBoleta) || historialBoleta.length === 0) {
+                if (ultimaConfiguracionGuardada && Object.keys(ultimaConfiguracionGuardada).length > 0) {
+                    aplicarConfigEnInputs(ultimaConfiguracionGuardada);
+                    if (notificar) {
+                        mostrarAvisoBoleta('Mostrando la última modificación guardada de este docente');
+                    }
+                    return true;
+                }
                 let guardadoLocal = localStorage.getItem(storageKeyBoleta);
                 if (guardadoLocal) {
-                    config = JSON.parse(guardadoLocal);
+                    aplicarConfigEnInputs(JSON.parse(guardadoLocal));
+                    if (notificar) {
+                        mostrarAvisoBoleta('Valores anteriores restaurados correctamente');
+                    }
+                    return true;
                 }
-            }
-
-            if (!config || Object.keys(config).length === 0) {
                 if (notificar) {
                     alert('No hay modificaciones anteriores guardadas para este docente en el sistema.');
                 }
                 return false;
             }
 
-            let gestion = config.gestion !== undefined ? config.gestion : '{{ $gestionDefecto }}';
-            let fechaInicio = (config.fecha_inicio || config.fechaInicio) !== undefined ? (config.fecha_inicio || config.fechaInicio) : '{{ $fechaInicioDefecto }}';
-            let acumulados = config.acumulados !== undefined ? config.acumulados : 0;
-            let licenciasPasadas = (config.licencias_pasadas !== undefined ? config.licencias_pasadas : config.licenciasPasadas) || 0;
-            let descanso = config.descanso !== undefined ? config.descanso : 5;
-            let receso = config.receso !== undefined ? config.receso : 3;
-
-            if (document.getElementById('inp-gestion')) document.getElementById('inp-gestion').value = gestion;
-            if (document.getElementById('inp-fecha-inicio')) document.getElementById('inp-fecha-inicio').value = fechaInicio;
-            if (document.getElementById('inp-acumulados')) document.getElementById('inp-acumulados').value = acumulados;
-            if (document.getElementById('inp-licencias-pasadas')) document.getElementById('inp-licencias-pasadas').value = licenciasPasadas;
-            if (document.getElementById('inp-descanso')) document.getElementById('inp-descanso').value = descanso;
-            if (document.getElementById('inp-receso')) document.getElementById('inp-receso').value = receso;
-
-            calcularVacaciones(false);
-
-            if (temporizadorGuardado) {
-                clearTimeout(temporizadorGuardado);
+            if (indiceRestauracion === -1) {
+                snapshotAntesDeRestaurar = actual;
+                indiceRestauracion = 0;
+            } else {
+                indiceRestauracion++;
             }
-            if (esJefatura && !sonConfigsIguales(actual, config)) {
-                guardarConfiguracionBoletaServidor(false);
+
+            // Si llegó al final del historial, vuelve a la versión actual previa a restaurar (ciclo limpio)
+            if (indiceRestauracion >= historialBoleta.length) {
+                indiceRestauracion = -1;
+                let destinoActual = snapshotAntesDeRestaurar || ultimaConfiguracionGuardada;
+                aplicarConfigEnInputs(destinoActual);
+                guardarConfiguracionBoletaServidor(false, true);
+                if (notificar) {
+                    mostrarAvisoBoleta('Volvió a la última modificación actual');
+                }
+                return true;
             }
+
+            let version = historialBoleta[indiceRestauracion];
+            aplicarConfigEnInputs(version);
+            guardarConfiguracionBoletaServidor(false, true);
 
             if (notificar) {
-                let aviso = document.getElementById('alerta-guardado-boleta');
-                if (aviso) {
-                    aviso.textContent = 'Valores anteriores restaurados correctamente';
-                    aviso.style.color = '#16a34a';
-                    aviso.style.display = 'inline-block';
-                    setTimeout(function() { aviso.style.display = 'none'; }, 3500);
-                }
+                mostrarAvisoBoleta('Restaurado: versión anterior ' + (indiceRestauracion + 1) + ' de ' + historialBoleta.length);
             }
             return true;
         } catch (e) {

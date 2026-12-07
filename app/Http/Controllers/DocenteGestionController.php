@@ -219,21 +219,28 @@ class DocenteGestionController extends Controller
             'licencias_pasadas' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'descanso' => ['nullable', 'numeric', 'min:0', 'max:60'],
             'receso' => ['nullable', 'numeric', 'min:0', 'max:60'],
+            'es_restauracion' => ['nullable', 'boolean'],
         ]);
 
+        $esRestauracion = (bool) ($validated['es_restauracion'] ?? false);
         $previa = is_array($docente->configuracion_boleta) ? $docente->configuracion_boleta : [];
         $valoresPrevios = [
-            'gestion' => $previa['gestion'] ?? '',
-            'fecha_inicio' => $previa['fecha_inicio'] ?? '',
+            'gestion' => (string) ($previa['gestion'] ?? ''),
+            'fecha_inicio' => (string) ($previa['fecha_inicio'] ?? ''),
             'acumulados' => (float) ($previa['acumulados'] ?? 0),
             'licencias_pasadas' => (float) ($previa['licencias_pasadas'] ?? 0),
             'descanso' => (float) ($previa['descanso'] ?? 5),
             'receso' => (float) ($previa['receso'] ?? 3),
         ];
 
+        $historial = is_array($previa['historial'] ?? null) ? array_values($previa['historial']) : [];
+        if (empty($historial) && ! empty($previa['anterior']) && is_array($previa['anterior'])) {
+            $historial = [$previa['anterior']];
+        }
+
         $configActual = [
-            'gestion' => $validated['gestion'] ?? '',
-            'fecha_inicio' => $validated['fecha_inicio'] ?? '',
+            'gestion' => (string) ($validated['gestion'] ?? ''),
+            'fecha_inicio' => (string) ($validated['fecha_inicio'] ?? ''),
             'acumulados' => (float) ($validated['acumulados'] ?? 0),
             'licencias_pasadas' => (float) ($validated['licencias_pasadas'] ?? 0),
             'descanso' => (float) ($validated['descanso'] ?? 5),
@@ -250,10 +257,25 @@ class DocenteGestionController extends Controller
             || $valoresPrevios['receso'] !== $configActual['receso']
         );
 
-        if ($cambioValores) {
-            $configActual['anterior'] = $valoresPrevios;
-        } elseif (! empty($previa['anterior']) && is_array($previa['anterior'])) {
-            $configActual['anterior'] = $previa['anterior'];
+        if ($cambioValores && ! $esRestauracion) {
+            $primero = $historial[0] ?? null;
+            $esIgualAlPrimero = is_array($primero)
+                && (string) ($primero['gestion'] ?? '') === $valoresPrevios['gestion']
+                && (string) ($primero['fecha_inicio'] ?? '') === $valoresPrevios['fecha_inicio']
+                && (float) ($primero['acumulados'] ?? 0) === $valoresPrevios['acumulados']
+                && (float) ($primero['licencias_pasadas'] ?? 0) === $valoresPrevios['licencias_pasadas']
+                && (float) ($primero['descanso'] ?? 5) === $valoresPrevios['descanso']
+                && (float) ($primero['receso'] ?? 3) === $valoresPrevios['receso'];
+
+            if (! $esIgualAlPrimero) {
+                array_unshift($historial, $valoresPrevios);
+                $historial = array_slice($historial, 0, 5);
+            }
+        }
+
+        if (! empty($historial)) {
+            $configActual['anterior'] = $historial[0];
+            $configActual['historial'] = $historial;
         }
 
         $docente->update([

@@ -477,10 +477,54 @@ class VerificacionCalculosYNotificacionesTest extends TestCase
         $this->assertSame(8.0, (float) $docente->configuracion_boleta['acumulados']);
         $this->assertSame(3.5, (float) ($docente->configuracion_boleta['anterior']['acumulados'] ?? 0));
 
+        // Guardar 4 cambios adicionales para comprobar historial de hasta 5 versiones
+        foreach ([12, 18, 25, 40] as $valorAcumulado) {
+            $this->actingAs($jefatura)
+                ->postJson("/jefatura/docentes/{$docente->id}/boleta-config", [
+                    'gestion' => '2025-2026',
+                    'fecha_inicio' => '2027-01-01',
+                    'acumulados' => $valorAcumulado,
+                    'licencias_pasadas' => 15,
+                    'descanso' => 5,
+                    'receso' => 3,
+                ])
+                ->assertOk();
+        }
+
+        $docente->refresh();
+        $this->assertSame(40.0, (float) $docente->configuracion_boleta['acumulados']);
+        $this->assertCount(5, $docente->configuracion_boleta['historial']);
+        $this->assertSame(25.0, (float) $docente->configuracion_boleta['historial'][0]['acumulados']);
+        $this->assertSame(18.0, (float) $docente->configuracion_boleta['historial'][1]['acumulados']);
+        $this->assertSame(12.0, (float) $docente->configuracion_boleta['historial'][2]['acumulados']);
+        $this->assertSame(8.0, (float) $docente->configuracion_boleta['historial'][3]['acumulados']);
+        $this->assertSame(3.5, (float) $docente->configuracion_boleta['historial'][4]['acumulados']);
+
+        // Restaurar una versión anterior con es_restauracion=true no debe borrar el historial
+        $this->actingAs($jefatura)
+            ->postJson("/jefatura/docentes/{$docente->id}/boleta-config", [
+                'gestion' => '2025-2026',
+                'fecha_inicio' => '2027-01-01',
+                'acumulados' => 18,
+                'licencias_pasadas' => 15,
+                'descanso' => 5,
+                'receso' => 3,
+                'es_restauracion' => true,
+            ])
+            ->assertOk();
+
+        $docente->refresh();
+        $this->assertSame(18.0, (float) $docente->configuracion_boleta['acumulados']);
+        $this->assertCount(5, $docente->configuracion_boleta['historial']);
+
+        // Otro docente mantiene su propia configuración independiente
+        $otroDocente = Usuario::where('codigo', 'DOC002')->firstOrFail()->docente;
+        $this->assertNull($otroDocente->configuracion_boleta);
+
         // Al abrir la ficha del docente, los valores guardados deben estar predefinidos
         $respuestaFicha = $this->actingAs($jefatura)->get("/jefatura/docentes/{$docente->id}");
         $respuestaFicha->assertOk();
-        $respuestaFicha->assertSee('value="8"', false);
+        $respuestaFicha->assertSee('value="18"', false);
         $respuestaFicha->assertSee('value="15"', false);
         $respuestaFicha->assertSee('Restaurar valores anteriores');
     }
