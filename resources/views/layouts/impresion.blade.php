@@ -9,8 +9,8 @@
         .membrete { display:flex; gap:16px; align-items:center; border-bottom:4px solid #c41e3a; padding-bottom:12px; margin-bottom:18px; }
         .membrete img { width:68px; height:68px; object-fit:contain; }
         h1 { margin:0; font-size:20px; color:#0b2a5b; }
+        @page { size: 216mm 330mm; margin: 0; }
         @media print {
-            @page { size: letter portrait; margin: 0; }
             html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
             .pagina { padding: 12mm 14mm !important; }
             .no-imprimir { display:none !important; }

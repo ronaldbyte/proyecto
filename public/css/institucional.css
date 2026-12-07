@@ -551,8 +551,8 @@ img { max-width: 100%; }
         font-size: 12px;
     }
 }
+@page { margin: 0; size: 216mm 330mm; }
 @media print {
-    @page { margin: 0; size: letter portrait; }
     html, body { margin: 0; padding: 0; font-size: 10px; background: #fff; line-height: 1.2; }
     .barra-lateral, .cabecera, .acciones, .no-imprimir, .boton { display: none !important; }
     .cuerpo-app { display: block; }

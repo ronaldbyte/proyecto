@@ -214,7 +214,7 @@
         </div>
 
         <!-- Firmas con suficiente espacio para rúbrica y sello -->
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 18px; text-align: center;">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 34px; text-align: center;">
             <div>
                 <div style="border-top: 1.2px solid #000; padding-top: 3px; font-size: 9px; font-weight: bold;">Interesado(a)</div>
                 <div style="font-size: 8px; color: #475569;">Docente</div>
@@ -238,11 +238,11 @@
 </div>
 
 <style>
+    @page {
+        size: 216mm 330mm;
+        margin: 0;
+    }
     @media print {
-        @page {
-            size: letter portrait;
-            margin: 0;
-        }
         html, body {
             margin: 0 !important;
             padding: 0 !important;
@@ -265,10 +265,10 @@
             left: 0;
             top: 0;
             width: 100%;
-            height: 278mm;
-            max-height: 278mm;
+            height: 326mm;
+            max-height: 326mm;
             margin: 0;
-            padding: 6mm 9mm;
+            padding: 8mm 10mm;
             box-sizing: border-box;
             background: #fff;
             color: #000;
@@ -282,7 +282,7 @@
             flex-direction: column;
             justify-content: space-between;
             height: 32.5%;
-            padding: 6px 4px 10px 4px;
+            padding: 8px 4px 12px 4px;
             border-bottom: 1.5px dashed #444;
         }
         /* Eliminar el borde punteado en la ultima copia para que no salga al final */
@@ -786,13 +786,78 @@
     function imprimirBoleta() {
         calcularVacaciones(false);
         guardarConfiguracionBoletaServidor(false);
-        var tituloOriginal = document.title;
-        document.title = ' ';
         actualizarFechaImpresion();
-        window.print();
-        setTimeout(function () {
-            document.title = tituloOriginal;
-        }, 1500);
+
+        var boletaEl = document.getElementById('boleta-impresion');
+        if (!boletaEl) {
+            window.print();
+            return;
+        }
+
+        var iframeAnterior = document.getElementById('iframe-impresion-boleta');
+        if (iframeAnterior) {
+            iframeAnterior.remove();
+        }
+
+        var iframe = document.createElement('iframe');
+        iframe.id = 'iframe-impresion-boleta';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        var doc = iframe.contentWindow.document;
+        var htmlBoleta = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title></title>'
+            + '<style>'
+            + '@page { size: 216mm 330mm; margin: 0; }'
+            + 'html, body { margin: 0; padding: 0; width: 100%; background: #fff; color: #000; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }'
+            + '#hoja-oficio { display: flex; flex-direction: column; justify-content: space-between; width: 216mm; height: 326mm; max-height: 326mm; margin: 0 auto; padding: 8mm 10mm; box-sizing: border-box; background: #fff; }'
+            + '.copia-boleta { page-break-inside: avoid; break-inside: avoid; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; height: 32.5%; padding: 8px 4px 12px 4px; border-bottom: 1.5px dashed #444; }'
+            + '.copia-boleta:last-child { border-bottom: none !important; padding-bottom: 0 !important; }'
+            + '</style></head><body><div id="hoja-oficio">'
+            + boletaEl.innerHTML
+            + '</div></body></html>';
+
+        doc.open();
+        doc.write(htmlBoleta);
+        doc.close();
+
+        var ejecutado = false;
+        function lanzarImpresion() {
+            if (ejecutado) return;
+            ejecutado = true;
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            } catch (e) {
+                window.print();
+            }
+            setTimeout(function () {
+                if (iframe && iframe.parentNode) {
+                    iframe.parentNode.removeChild(iframe);
+                }
+            }, 3000);
+        }
+
+        var imagenes = doc.querySelectorAll('img');
+        var pendientes = 0;
+        imagenes.forEach(function (img) {
+            if (!img.complete) {
+                pendientes++;
+                img.onload = img.onerror = function () {
+                    pendientes--;
+                    if (pendientes <= 0) lanzarImpresion();
+                };
+            }
+        });
+        if (pendientes === 0) {
+            setTimeout(lanzarImpresion, 150);
+        } else {
+            setTimeout(lanzarImpresion, 1200);
+        }
     }
 
     var tituloPrevioImpresion = document.title;
@@ -815,7 +880,7 @@
         }
 
         var paginaAncho = 612;
-        var paginaAlto = 792;
+        var paginaAlto = 935;
         var margen = 28;
         var anchoImg = paginaAncho - margen * 2;
         var altoImg = anchoImg * canvas.height / canvas.width;
