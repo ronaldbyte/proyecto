@@ -68,6 +68,8 @@ class Solicitud extends Model
     {
         return $this->aprobacionDirectorCarrera()
             ?? $this->aprobacionDirectorArea()
+            ?? $this->aprobaciones->firstWhere('etapa', 'director_fps')
+            ?? $this->aprobaciones->firstWhere('etapa', 'director_idiomas')
             ?? $this->aprobaciones->firstWhere('etapa', 'director');
     }
 
@@ -179,7 +181,7 @@ class Solicitud extends Model
         $solicitante = $this->docente->usuario;
 
         // Director de área: su solicitud va directo a pendiente_jefatura
-        if ($solicitante?->esDirectorArea()) {
+        if ($solicitante?->esDirectorArea() || $solicitante?->esDirectorFps() || $solicitante?->esDirectorIdiomas()) {
             return $this->estaPendienteJefatura();
         }
 

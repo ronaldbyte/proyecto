@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Soporte\Constantes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,6 +33,14 @@ class Carrera extends Model
     public function docentes(): HasMany
     {
         return $this->hasMany(Docente::class, 'carrera_id');
+    }
+
+    public function esCarreraEspecial(): bool
+    {
+        return in_array($this->codigo, [
+            Constantes::CARRERA_FPS,
+            Constantes::CARRERA_IDIOMAS,
+        ], true);
     }
 
     public function esDireccionArea(): bool

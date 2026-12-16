@@ -26,6 +26,10 @@
                     Director de Carrera
                 @elseif($aprobacion->etapa === 'director_area')
                     Director de Área
+                @elseif($aprobacion->etapa === 'director_fps')
+                    Director FPS
+                @elseif($aprobacion->etapa === 'director_idiomas')
+                    Director de Idiomas
                 @elseif($aprobacion->etapa === 'jefatura')
                     Jefatura de Personal
                 @else

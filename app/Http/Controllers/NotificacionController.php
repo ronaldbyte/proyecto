@@ -44,18 +44,31 @@ class NotificacionController extends Controller
         if ($usuario->esDirector() && $usuario->docente) {
             $carreraId = $usuario->docente->carrera_id;
             $areaId = $usuario->docente->area_id;
-            $estados = $usuario->esDirectorCarrera()
+            $estados = ($usuario->esDirectorCarrera() || $usuario->esDirectorFps() || $usuario->esDirectorIdiomas())
                 ? [Constantes::ESTADO_PENDIENTE]
                 : [Constantes::ESTADO_PENDIENTE, Constantes::ESTADO_PENDIENTE_AREA];
 
             $pendientesDirector = Solicitud::query()
                 ->whereHas('docente', function ($q) use ($usuario, $carreraId, $areaId) {
                     $q->where('usuario_id', '!=', $usuario->id);
-                    if ($usuario->esDirectorCarrera()) {
+                    if ($usuario->esDirectorFps()) {
+                        $q->where('carrera_id', $carreraId)
+                            ->whereHas('carrera', fn ($c) => $c->where('codigo', Constantes::CARRERA_FPS));
+                    } elseif ($usuario->esDirectorIdiomas()) {
+                        $q->where('carrera_id', $carreraId)
+                            ->whereHas('carrera', fn ($c) => $c->where('codigo', Constantes::CARRERA_IDIOMAS));
+                    } elseif ($usuario->esDirectorCarrera()) {
                         $q->where('carrera_id', $carreraId);
-                    }
-                    if ($usuario->esDirectorArea()) {
+                        $q->whereHas('carrera', fn ($c) => $c->whereNotIn('codigo', [
+                            Constantes::CARRERA_FPS,
+                            Constantes::CARRERA_IDIOMAS,
+                        ]));
+                    } elseif ($usuario->esDirectorArea()) {
                         $q->where('area_id', $areaId);
+                        $q->whereHas('carrera', fn ($c) => $c->whereNotIn('codigo', [
+                            Constantes::CARRERA_FPS,
+                            Constantes::CARRERA_IDIOMAS,
+                        ]));
                     }
                 })
                 ->whereIn('estado', $estados)

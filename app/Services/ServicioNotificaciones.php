@@ -41,12 +41,18 @@ class ServicioNotificaciones
             .' ('.($solicitud->esMedioDia() ? $solicitud->textoDias() : $solicitud->textoDias().' día(s)').').';
 
         if ($solicitud->estado === Constantes::ESTADO_PENDIENTE) {
-            $destinatarios = $this->directoresCarrera($solicitud)
-                ->merge($this->directoresArea($solicitud))
-                ->unique('id')
-                ->values();
+            $carreraCodigo = $solicitud->docente->carrera?->codigo;
 
-            $this->avisar($destinatarios, 'nueva_solicitud', $titulo, $mensaje, $solicitud);
+            if (in_array($carreraCodigo, [Constantes::CARRERA_FPS, Constantes::CARRERA_IDIOMAS], true)) {
+                $this->notificarDirectorEspecial($solicitud, $carreraCodigo, $mensaje);
+            } else {
+                $destinatarios = $this->directoresCarrera($solicitud)
+                    ->merge($this->directoresArea($solicitud))
+                    ->unique('id')
+                    ->values();
+
+                $this->avisar($destinatarios, 'nueva_solicitud', $titulo, $mensaje, $solicitud);
+            }
         } elseif ($solicitud->estado === Constantes::ESTADO_PENDIENTE_AREA) {
             $this->notificarPendienteArea($solicitud);
         } elseif ($solicitud->estado === Constantes::ESTADO_PENDIENTE_JEFATURA) {
@@ -140,6 +146,29 @@ class ServicioNotificaciones
             ->whereHas('rol', fn ($q) => $q->where('codigo', Constantes::ROL_DIRECTOR_CARRERA))
             ->whereHas('docente', fn ($q) => $q->where('carrera_id', $solicitud->docente->carrera_id))
             ->get();
+    }
+
+    private function notificarDirectorEspecial(Solicitud $solicitud, string $carreraCodigo, string $mensaje): void
+    {
+        $esFps = $carreraCodigo === Constantes::CARRERA_FPS;
+        $rolCodigo = $esFps ? Constantes::ROL_DIRECTOR_FPS : Constantes::ROL_DIRECTOR_IDIOMAS;
+        $tipo = $esFps ? 'pendiente_fps' : 'pendiente_idiomas';
+        $nombreDirector = $esFps ? 'Director FPS' : 'Director de Idiomas';
+
+        $destinatarios = Usuario::where('activo', true)
+            ->where('id', '!=', $solicitud->docente->usuario_id)
+            ->whereHas('rol', fn ($q) => $q->where('codigo', $rolCodigo))
+            ->whereHas('docente', fn ($q) => $q->where('carrera_id', $solicitud->docente->carrera_id))
+            ->get();
+
+        if ($destinatarios->isEmpty()) {
+            Log::warning('No hay director activo para la carrera especial.', [
+                'solicitud_id' => $solicitud->id,
+                'carrera_codigo' => $carreraCodigo,
+            ]);
+        }
+
+        $this->avisar($destinatarios, $tipo, 'Nueva solicitud para '.$nombreDirector, $mensaje, $solicitud);
     }
 
     public function directoresArea(Solicitud $solicitud): Collection

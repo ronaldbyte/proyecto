@@ -45,6 +45,8 @@
                     $etiquetaRol = match($decisionFinal->etapa) {
                         'director_carrera' => 'Director de Carrera',
                         'director_area' => 'Director de Área',
+                        'director_fps' => 'Director FPS',
+                        'director_idiomas' => 'Director de Idiomas',
                         'jefatura' => 'Jefatura de Personal',
                         default => 'Dirección',
                     };

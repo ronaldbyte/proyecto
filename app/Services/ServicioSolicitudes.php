@@ -59,7 +59,7 @@ class ServicioSolicitudes
 
     public function estadoInicial(Usuario $usuario): string
     {
-        if ($usuario->esDirectorArea()) {
+        if ($usuario->esDirectorArea() || $usuario->esDirectorFps() || $usuario->esDirectorIdiomas()) {
             return Constantes::ESTADO_PENDIENTE_JEFATURA;
         }
 

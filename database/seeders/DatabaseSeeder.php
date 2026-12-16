@@ -21,8 +21,22 @@ class DatabaseSeeder extends Seeder
             ['nombre' => 'Jefatura de Personal', 'codigo' => Constantes::ROL_JEFATURA, 'descripcion' => 'Administración y decisión final.'],
         ];
 
+        $roles[] = [
+            'nombre' => 'Director FPS',
+            'codigo' => Constantes::ROL_DIRECTOR_FPS,
+            'descripcion' => 'Revisa solicitudes de la carrera FPS.',
+        ];
+        $roles[] = [
+            'nombre' => 'Director de Idiomas',
+            'codigo' => Constantes::ROL_DIRECTOR_IDIOMAS,
+            'descripcion' => 'Revisa solicitudes de la carrera Idiomas.',
+        ];
+
         foreach ($roles as $rol) {
-            Rol::create($rol);
+            Rol::updateOrCreate(
+                ['codigo' => $rol['codigo']],
+                ['nombre' => $rol['nombre'], 'descripcion' => $rol['descripcion']]
+            );
         }
 
         $this->call(CatalogoAcademicoSeeder::class);

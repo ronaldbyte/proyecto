@@ -28,7 +28,23 @@ class ServicioAprobaciones
             return false;
         }
 
+        if ($usuario->esDirectorFps()) {
+            return $usuario->docente->carrera_id === $solicitud->docente->carrera_id
+                && $solicitud->docente->carrera?->codigo === Constantes::CARRERA_FPS
+                && $solicitud->estaPendiente();
+        }
+
+        if ($usuario->esDirectorIdiomas()) {
+            return $usuario->docente->carrera_id === $solicitud->docente->carrera_id
+                && $solicitud->docente->carrera?->codigo === Constantes::CARRERA_IDIOMAS
+                && $solicitud->estaPendiente();
+        }
+
         if ($usuario->esDirectorCarrera()) {
+            if ($solicitud->docente->carrera?->esCarreraEspecial()) {
+                return false;
+            }
+
             if ($solicitud->docente?->esDireccionArea()) {
                 return false;
             }
@@ -38,6 +54,10 @@ class ServicioAprobaciones
         }
 
         if ($usuario->esDirectorArea()) {
+            if ($solicitud->docente->carrera?->esCarreraEspecial()) {
+                return false;
+            }
+
             return ($solicitud->estaPendiente() || $solicitud->estaPendienteArea())
                 && $solicitud->docente->area_id === $usuario->docente->area_id;
         }
@@ -52,7 +72,7 @@ class ServicioAprobaciones
 
     public function estadosPendientesDe(Usuario $usuario): array
     {
-        if ($usuario->esDirectorCarrera()) {
+        if ($usuario->esDirectorCarrera() || $usuario->esDirectorFps() || $usuario->esDirectorIdiomas()) {
             return [Constantes::ESTADO_PENDIENTE];
         }
 
@@ -81,7 +101,12 @@ class ServicioAprobaciones
             }
 
             $estadoAnterior = $solicitud->estado;
-            $etapa = $usuario->esDirectorCarrera() ? 'director_carrera' : 'director_area';
+            $etapa = match (true) {
+                $usuario->esDirectorCarrera() => 'director_carrera',
+                $usuario->esDirectorFps() => 'director_fps',
+                $usuario->esDirectorIdiomas() => 'director_idiomas',
+                default => 'director_area',
+            };
 
             $estadoNuevo = $decision === 'rechazada'
                 ? Constantes::ESTADO_RECHAZADA

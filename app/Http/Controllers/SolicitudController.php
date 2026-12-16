@@ -130,11 +130,27 @@ class SolicitudController extends Controller
             return;
         }
 
-        if ($usuario->esDirectorCarrera() && $solicitud->docente->carrera_id === $usuario->docente?->carrera_id) {
+        if ($usuario->esDirectorFps()
+            && $solicitud->docente->carrera?->codigo === Constantes::CARRERA_FPS
+            && $solicitud->docente->carrera_id === $usuario->docente?->carrera_id) {
             return;
         }
 
-        if ($usuario->esDirectorArea() && $solicitud->docente->area_id === $usuario->docente?->area_id) {
+        if ($usuario->esDirectorIdiomas()
+            && $solicitud->docente->carrera?->codigo === Constantes::CARRERA_IDIOMAS
+            && $solicitud->docente->carrera_id === $usuario->docente?->carrera_id) {
+            return;
+        }
+
+        if ($usuario->esDirectorCarrera()
+            && ! $solicitud->docente->carrera?->esCarreraEspecial()
+            && $solicitud->docente->carrera_id === $usuario->docente?->carrera_id) {
+            return;
+        }
+
+        if ($usuario->esDirectorArea()
+            && ! $solicitud->docente->carrera?->esCarreraEspecial()
+            && $solicitud->docente->area_id === $usuario->docente?->area_id) {
             return;
         }
 

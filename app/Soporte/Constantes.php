@@ -5,24 +5,45 @@ namespace App\Soporte;
 class Constantes
 {
     public const ROL_DOCENTE = 'docente';
+
     public const ROL_DIRECTOR_CARRERA = 'director_carrera';
+
     public const ROL_DIRECTOR_AREA = 'director_area';
+
+    public const ROL_DIRECTOR_FPS = 'director_fps';
+
+    public const ROL_DIRECTOR_IDIOMAS = 'director_idiomas';
+
     public const ROL_JEFATURA = 'jefatura_personal';
 
+    public const CARRERA_FPS = 'FPS';
+
+    public const CARRERA_IDIOMAS = 'IDI';
+
     public const CONTRATO_TITULAR = 'titular';
+
     public const CONTRATO_CONTRATADO = 'contratado';
+
     public const CONTRATO_INTERINO = 'interino';
+
     public const CONTRATO_CONSULTOR = 'consultor';
 
     public const ESTADO_PENDIENTE = 'pendiente';
+
     public const ESTADO_PENDIENTE_AREA = 'pendiente_area';
+
     public const ESTADO_PENDIENTE_JEFATURA = 'pendiente_jefatura';
+
     public const ESTADO_APROBADA = 'aprobada';
+
     public const ESTADO_RECHAZADA = 'rechazada';
+
     public const ESTADO_CANCELADA = 'cancelada';
 
     public const JORNADA_COMPLETA = 'completa';
+
     public const JORNADA_MANANA = 'manana';
+
     public const JORNADA_TARDE = 'tarde';
 
     public const MAXIMO_DIAS_VACACIONES = 30;

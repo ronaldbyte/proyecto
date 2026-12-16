@@ -51,7 +51,7 @@ Route::middleware(['auth', 'cambiar.contrasena'])->group(function () {
     Route::post('/notificaciones/todas', [NotificacionController::class, 'marcarTodas'])->name('notificaciones.todas');
     Route::post('/notificaciones/{notificacion}', [NotificacionController::class, 'marcarLeida'])->name('notificaciones.leer');
 
-    Route::middleware('rol:director_carrera,director_area')->prefix('direccion')->group(function () {
+    Route::middleware('rol:director_carrera,director_area,director_fps,director_idiomas')->prefix('direccion')->group(function () {
         Route::get('/pendientes', [AprobacionController::class, 'pendientesDirector'])->name('director.pendientes');
         Route::get('/historial', [AprobacionController::class, 'historialDirector'])->name('director.historial');
         Route::post('/solicitudes/{solicitud}/decidir', [AprobacionController::class, 'decidirDirector'])->name('director.decidir');

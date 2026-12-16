@@ -63,6 +63,8 @@ class Usuario extends Authenticatable
         $prefijo = match ($rolCodigo) {
             Constantes::ROL_DIRECTOR_CARRERA => 'DIRC',
             Constantes::ROL_DIRECTOR_AREA => 'DIRA',
+            Constantes::ROL_DIRECTOR_FPS => 'DIRF',
+            Constantes::ROL_DIRECTOR_IDIOMAS => 'DIRI',
             Constantes::ROL_JEFATURA => 'JEF',
             default => 'DOC',
         };
@@ -105,6 +107,16 @@ class Usuario extends Authenticatable
         return $this->codigoRol() === Constantes::ROL_DIRECTOR_AREA;
     }
 
+    public function esDirectorFps(): bool
+    {
+        return $this->codigoRol() === Constantes::ROL_DIRECTOR_FPS;
+    }
+
+    public function esDirectorIdiomas(): bool
+    {
+        return $this->codigoRol() === Constantes::ROL_DIRECTOR_IDIOMAS;
+    }
+
     public function esJefatura(): bool
     {
         return $this->codigoRol() === Constantes::ROL_JEFATURA;
@@ -112,7 +124,10 @@ class Usuario extends Authenticatable
 
     public function esDirector(): bool
     {
-        return $this->esDirectorCarrera() || $this->esDirectorArea();
+        return $this->esDirectorCarrera()
+            || $this->esDirectorArea()
+            || $this->esDirectorFps()
+            || $this->esDirectorIdiomas();
     }
 
     public function puedeSolicitarLicencia(): bool

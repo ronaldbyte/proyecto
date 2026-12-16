@@ -2,8 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Carrera;
+use App\Models\Rol;
+use App\Soporte\Constantes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class GuardarDocenteRequest extends FormRequest
 {
@@ -42,6 +46,41 @@ class GuardarDocenteRequest extends FormRequest
             'contrasena' => ['nullable', 'string', 'min:5'],
             'activo' => ['nullable', 'boolean'],
         ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($validator->errors()->hasAny(['carrera_id', 'rol_id'])) {
+                return;
+            }
+
+            $carrera = Carrera::find($this->integer('carrera_id'));
+            $rol = Rol::find($this->integer('rol_id'));
+
+            if (! $carrera || ! $rol) {
+                return;
+            }
+
+            $carreraEsperada = match ($rol->codigo) {
+                Constantes::ROL_DIRECTOR_FPS => Constantes::CARRERA_FPS,
+                Constantes::ROL_DIRECTOR_IDIOMAS => Constantes::CARRERA_IDIOMAS,
+                default => null,
+            };
+
+            if ($carreraEsperada && $carrera->codigo !== $carreraEsperada) {
+                $validator->errors()->add('carrera_id', 'El rol seleccionado debe estar asociado a su carrera correspondiente.');
+
+                return;
+            }
+
+            if ($carrera->esCarreraEspecial() && in_array($rol->codigo, [
+                Constantes::ROL_DIRECTOR_CARRERA,
+                Constantes::ROL_DIRECTOR_AREA,
+            ], true)) {
+                $validator->errors()->add('rol_id', 'Esta carrera utiliza su rol de dirección específico.');
+            }
+        }];
     }
 
     public function messages(): array

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Area;
 use App\Models\Carrera;
+use App\Soporte\Constantes;
 use Illuminate\Database\Seeder;
 
 class CatalogoAcademicoSeeder extends Seeder
@@ -47,6 +48,15 @@ class CatalogoAcademicoSeeder extends Seeder
                     ['codigo' => 'CON', 'nombre' => 'Contaduría Pública'],
                 ],
             ],
+        ];
+
+        $catalogo['SOC']['carreras'][] = [
+            'codigo' => Constantes::CARRERA_FPS,
+            'nombre' => 'Dirección de Formación Político Sindical (FPS)',
+        ];
+        $catalogo['SOC']['carreras'][] = [
+            'codigo' => Constantes::CARRERA_IDIOMAS,
+            'nombre' => 'Idiomas',
         ];
 
         foreach ($catalogo as $codigoArea => $datos) {

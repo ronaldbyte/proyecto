@@ -345,7 +345,18 @@ class DocenteGestionController extends Controller
     {
         $actual = (string) session($clave, '');
 
-        if ($actual !== '' && ! Usuario::where('codigo', $actual)->exists()) {
+        $prefijoEsperado = match ($rolCodigo) {
+            Constantes::ROL_DIRECTOR_CARRERA => 'DIRC',
+            Constantes::ROL_DIRECTOR_AREA => 'DIRA',
+            Constantes::ROL_DIRECTOR_FPS => 'DIRF',
+            Constantes::ROL_DIRECTOR_IDIOMAS => 'DIRI',
+            Constantes::ROL_JEFATURA => 'JEF',
+            default => 'DOC',
+        };
+
+        if ($actual !== ''
+            && str_starts_with($actual, $prefijoEsperado)
+            && ! Usuario::where('codigo', $actual)->exists()) {
             return $actual;
         }
 
@@ -362,6 +373,8 @@ class DocenteGestionController extends Controller
         $prefijoEsperado = match ($rolCodigo) {
             Constantes::ROL_DIRECTOR_CARRERA => 'DIRC',
             Constantes::ROL_DIRECTOR_AREA => 'DIRA',
+            Constantes::ROL_DIRECTOR_FPS => 'DIRF',
+            Constantes::ROL_DIRECTOR_IDIOMAS => 'DIRI',
             Constantes::ROL_JEFATURA => 'JEF',
             default => 'DOC',
         };

@@ -152,11 +152,24 @@ class AprobacionController extends Controller
     {
         return Solicitud::query()->whereHas('docente', function ($q) use ($usuario) {
             $q->where('usuario_id', '!=', $usuario->id);
-            if ($usuario->esDirectorCarrera()) {
-                $q->where('carrera_id', $usuario->docente?->carrera_id);
-            }
-            if ($usuario->esDirectorArea()) {
-                $q->where('area_id', $usuario->docente?->area_id);
+            if ($usuario->esDirectorFps()) {
+                $q->where('carrera_id', $usuario->docente?->carrera_id)
+                    ->whereHas('carrera', fn ($c) => $c->where('codigo', Constantes::CARRERA_FPS));
+            } elseif ($usuario->esDirectorIdiomas()) {
+                $q->where('carrera_id', $usuario->docente?->carrera_id)
+                    ->whereHas('carrera', fn ($c) => $c->where('codigo', Constantes::CARRERA_IDIOMAS));
+            } elseif ($usuario->esDirectorCarrera()) {
+                $q->where('carrera_id', $usuario->docente?->carrera_id)
+                    ->whereHas('carrera', fn ($c) => $c->whereNotIn('codigo', [
+                        Constantes::CARRERA_FPS,
+                        Constantes::CARRERA_IDIOMAS,
+                    ]));
+            } elseif ($usuario->esDirectorArea()) {
+                $q->where('area_id', $usuario->docente?->area_id)
+                    ->whereHas('carrera', fn ($c) => $c->whereNotIn('codigo', [
+                        Constantes::CARRERA_FPS,
+                        Constantes::CARRERA_IDIOMAS,
+                    ]));
             }
         });
     }
