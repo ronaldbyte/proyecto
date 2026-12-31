@@ -406,6 +406,7 @@
     const esJefatura = {{ Auth::user()?->esJefatura() ? 'true' : 'false' }};
     const urlGuardarBoleta = '{{ route("jefatura.docentes.boleta_config", $docente) }}';
     const csrfToken = '{{ csrf_token() }}';
+    const urlRegistrarImpresionBoleta = '{{ route("jefatura.boletas.imprimir", $docente) }}';
     let temporizadorGuardado = null;
 
     function leerConfigActualInputs() {
@@ -824,11 +825,36 @@
         actualizarClases('boleta-fecha-impresion', textoFecha);
     }
 
+    async function registrarImpresionBoleta() {
+        try {
+            const respuesta = await fetch(urlRegistrarImpresionBoleta, {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ gestion: leerConfigActualInputs().gestion })
+            });
+
+            return respuesta.ok;
+        } catch (error) {
+            return false;
+        }
+    }
     function imprimirBoleta() {
         calcularVacaciones(false);
         guardarConfiguracionBoletaServidor(false);
         actualizarFechaImpresion();
 
+        if (esJefatura) {
+            registrarImpresionBoleta().then(function (registrada) {
+                if (!registrada) {
+                    alert('La impresión continuará, pero no se pudo guardar el registro de entrega.');
+                }
+            });
+        }
         var boletaEl = document.getElementById('boleta-impresion');
         if (!boletaEl) {
             window.print();

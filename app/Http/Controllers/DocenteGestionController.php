@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\GuardarDocenteRequest;
 use App\Models\Aprobacion;
+use App\Models\Auditoria;
 use App\Models\Area;
 use App\Models\Carrera;
 use App\Models\Docente;
@@ -13,7 +14,10 @@ use App\Models\Usuario;
 use App\Services\ServicioAuditoria;
 use App\Services\ServicioVacaciones;
 use App\Soporte\Constantes;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
 
 class DocenteGestionController extends Controller
@@ -69,6 +73,92 @@ class DocenteGestionController extends Controller
         return view('jefatura.docentes.listar', compact('docentes', 'carreras', 'areas', 'roles', 'tiposContrato'));
     }
 
+    public function controlBoletas(Request $request): View
+    {
+        $gestionPorDefecto = ((int) now()->format('Y') - 1).'-'.now()->format('Y');
+        $validated = $request->validate([
+            'gestion' => ['nullable', 'string', 'max:50'],
+        ]);
+        $gestion = trim((string) ($validated['gestion'] ?? $gestionPorDefecto));
+        if ($gestion === '') {
+            $gestion = $gestionPorDefecto;
+        }
+
+        $docentes = Docente::query()
+            ->with(['usuario', 'carrera'])
+            ->whereIn('tipo_contrato', [
+                Constantes::CONTRATO_TITULAR,
+                Constantes::CONTRATO_CONTRATADO,
+                Constantes::CONTRATO_INTERINO,
+            ])
+            ->whereHas('usuario.rol', fn ($query) => $query->where('codigo', '!=', Constantes::ROL_JEFATURA))
+            ->orderBy('apellidos')
+            ->orderBy('nombres')
+            ->get();
+
+        $registros = Auditoria::query()
+            ->with('usuario')
+            ->where('accion', 'registrar_entrega_boleta')
+            ->where('entidad', 'boleta')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->filter(fn (Auditoria $registro): bool => ($registro->datos_nuevos['gestion'] ?? null) === $gestion)
+            ->unique('entidad_id')
+            ->keyBy('entidad_id');
+
+        $docentes->each(function (Docente $docente) use ($registros): void {
+            $registro = $registros->get($docente->id);
+            $docente->setAttribute('boleta_entregada', $registro !== null);
+            $docente->setAttribute('boleta_entregada_en', $registro?->created_at);
+            $docente->setAttribute('boleta_entregada_por', $registro?->usuario?->codigo);
+        });
+
+        $total = $docentes->count();
+        $entregadas = $docentes->where('boleta_entregada', true)->count();
+        $pendientes = $total - $entregadas;
+
+        return view('jefatura.boletas.index', compact('docentes', 'gestion', 'total', 'entregadas', 'pendientes'));
+    }
+
+    public function registrarImpresionBoleta(Request $request, Docente $docente): JsonResponse
+    {
+        $validated = $request->validate([
+            'gestion' => ['required', 'string', 'max:50'],
+        ]);
+
+        abort_unless($docente->gozaVacaciones(), 422);
+
+        $this->guardarEntregaBoletaEnAuditoria($docente, trim($validated['gestion']), 'impresion');
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function registrarEntregaBoleta(Request $request, Docente $docente): RedirectResponse
+    {
+        $validated = $request->validate([
+            'gestion' => ['required', 'string', 'max:50'],
+        ]);
+
+        abort_unless($docente->gozaVacaciones(), 422);
+
+        $gestion = trim($validated['gestion']);
+        $this->guardarEntregaBoletaEnAuditoria($docente, $gestion, 'registro_manual');
+
+        return redirect()->route('jefatura.boletas', ['gestion' => $gestion])
+            ->with('exito', 'La boleta quedó registrada como entregada.');
+    }
+
+    private function guardarEntregaBoletaEnAuditoria(Docente $docente, string $gestion, string $origen): void
+    {
+        $this->auditoria->registrar(
+            'registrar_entrega_boleta',
+            'boleta',
+            $docente->id,
+            null,
+            ['gestion' => $gestion, 'origen' => $origen]
+        );
+    }
     public function crear()
     {
         $codigoGenerado = '';

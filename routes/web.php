@@ -58,6 +58,9 @@ Route::middleware(['auth', 'cambiar.contrasena'])->group(function () {
     });
 
     Route::middleware('rol:jefatura_personal')->prefix('jefatura')->group(function () {
+        Route::get('/boletas', [DocenteGestionController::class, 'controlBoletas'])->name('jefatura.boletas');
+        Route::post('/boletas/{docente}/imprimir', [DocenteGestionController::class, 'registrarImpresionBoleta'])->name('jefatura.boletas.imprimir');
+        Route::post('/boletas/{docente}/entregar', [DocenteGestionController::class, 'registrarEntregaBoleta'])->name('jefatura.boletas.entregar');
         Route::get('/docentes', [DocenteGestionController::class, 'listar'])->name('jefatura.docentes.listar');
         Route::get('/docentes/crear', [DocenteGestionController::class, 'crear'])->name('jefatura.docentes.crear');
         Route::get('/docentes/codigo', [DocenteGestionController::class, 'sugerirCodigo'])->name('jefatura.docentes.codigo');
