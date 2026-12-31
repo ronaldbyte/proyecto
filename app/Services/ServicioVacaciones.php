@@ -30,12 +30,21 @@ class ServicioVacaciones
      */
     public function calcularAntiguedad(?string $fechaIngreso): int
     {
+        return $this->calcularAntiguedadHasta($fechaIngreso, now()->startOfDay()->subDay());
+    }
+
+    public function calcularAntiguedadAlInicioDeGestion(?string $fechaIngreso): int
+    {
+        return $this->calcularAntiguedadHasta($fechaIngreso, now()->startOfYear()->subDay());
+    }
+
+    private function calcularAntiguedadHasta(?string $fechaIngreso, Carbon $referencia): int
+    {
         if (! $fechaIngreso) {
             return 0;
         }
 
         $ingreso = Carbon::parse($fechaIngreso)->startOfDay();
-        $referencia = now()->startOfDay()->subDay();
 
         return (int) max(0, floor($ingreso->diffInYears($referencia)));
     }

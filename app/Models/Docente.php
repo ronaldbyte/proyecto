@@ -50,9 +50,13 @@ class Docente extends Model
                 $docente->antiguedad_anios = $vacaciones->calcularAntiguedad($docente->fecha_ingreso->toDateString());
             }
 
+            $antiguedadParaAsignacion = $docente->fecha_ingreso
+                ? $vacaciones->calcularAntiguedadAlInicioDeGestion($docente->fecha_ingreso->toDateString())
+                : (int) $docente->antiguedad_anios;
+
             $docente->dias_asignados = $vacaciones->diasAsignadosSegunAntiguedad(
                 $docente->tipo_contrato ?: Constantes::CONTRATO_TITULAR,
-                (int) $docente->antiguedad_anios
+                $antiguedadParaAsignacion
             );
 
             if (! $docente->exists) {
@@ -124,6 +128,20 @@ class Docente extends Model
         }
 
         return $inicio->format('d/m/Y').' al '.$fin->format('d/m/Y');
+    }
+
+    public function getDiasAsignadosAttribute(): int
+    {
+        if (! $this->fecha_ingreso) {
+            return (int) ($this->attributes['dias_asignados'] ?? 0);
+        }
+
+        $vacaciones = app(ServicioVacaciones::class);
+
+        return $vacaciones->diasAsignadosSegunAntiguedad(
+            $this->tipo_contrato ?: Constantes::CONTRATO_TITULAR,
+            $vacaciones->calcularAntiguedadAlInicioDeGestion($this->fecha_ingreso->toDateString())
+        );
     }
 
     public function getDiasDisponiblesAttribute(): float

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Models\Docente;
 use App\Services\ServicioVacaciones;
 use App\Soporte\Constantes;
 use Carbon\Carbon;
@@ -166,6 +167,50 @@ class CalculoVacacionesTest extends TestCase
             $diaSiguiente = $this->servicio->calcularAntiguedad($ingreso);
             $this->assertSame($diasEsperados, $this->servicio->diasAsignadosSegunAntiguedad(Constantes::CONTRATO_TITULAR, $diaSiguiente));
         }
+    }
+
+    /**
+     * Los ascensos de días se aplican al inicio de la siguiente gestión.
+     */
+    public function test_los_ascensos_de_dias_aplican_al_inicio_de_la_siguiente_gestion(): void
+    {
+        Carbon::setTestNow('2025-02-11');
+
+        $unAnioEnCurso = $this->servicio->calcularAntiguedadAlInicioDeGestion('2024-02-10');
+        $cincoAniosEnCurso = $this->servicio->calcularAntiguedadAlInicioDeGestion('2020-02-10');
+        $diezAniosEnCurso = $this->servicio->calcularAntiguedadAlInicioDeGestion('2015-02-10');
+
+        $this->assertSame(0, $this->servicio->diasAsignadosSegunAntiguedad(Constantes::CONTRATO_TITULAR, $unAnioEnCurso));
+        $this->assertSame(15, $this->servicio->diasAsignadosSegunAntiguedad(Constantes::CONTRATO_TITULAR, $cincoAniosEnCurso));
+        $this->assertSame(20, $this->servicio->diasAsignadosSegunAntiguedad(Constantes::CONTRATO_TITULAR, $diezAniosEnCurso));
+
+        Carbon::setTestNow('2026-01-01');
+
+        $unAnioEnNuevaGestion = $this->servicio->calcularAntiguedadAlInicioDeGestion('2024-02-10');
+        $cincoAniosEnNuevaGestion = $this->servicio->calcularAntiguedadAlInicioDeGestion('2020-02-10');
+        $diezAniosEnNuevaGestion = $this->servicio->calcularAntiguedadAlInicioDeGestion('2015-02-10');
+
+        $this->assertSame(15, $this->servicio->diasAsignadosSegunAntiguedad(Constantes::CONTRATO_TITULAR, $unAnioEnNuevaGestion));
+        $this->assertSame(20, $this->servicio->diasAsignadosSegunAntiguedad(Constantes::CONTRATO_TITULAR, $cincoAniosEnNuevaGestion));
+        $this->assertSame(30, $this->servicio->diasAsignadosSegunAntiguedad(Constantes::CONTRATO_TITULAR, $diezAniosEnNuevaGestion));
+    }
+
+    /**
+     * Los días asignados visibles se actualizan al cambiar la gestión, sin guardar al docente.
+     */
+    public function test_dias_asignados_cambian_al_inicio_de_gestion_al_leer_el_docente(): void
+    {
+        $docente = new Docente([
+            'fecha_ingreso' => '2016-10-10',
+            'tipo_contrato' => Constantes::CONTRATO_TITULAR,
+            'dias_asignados' => 20,
+        ]);
+
+        Carbon::setTestNow('2026-12-31');
+        $this->assertSame(20, $docente->dias_asignados);
+
+        Carbon::setTestNow('2027-01-01');
+        $this->assertSame(30, $docente->dias_asignados);
     }
 
     /**
